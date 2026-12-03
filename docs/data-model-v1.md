@@ -23,7 +23,7 @@ A deactivated member (`is_active = false`) loses every permission immediately, e
 | member_goals | Add or remove their own goals (at most 3). |
 | feed_posts | Post to the main feed (`cohort_id` null) or their own cohort's private space; edit and delete their own. Admins can post announcements and delete anything. |
 | feed_replies | Reply to any post they can read; edit and delete their own. |
-| notification_preferences | One row per push type they turned off or on: replies, cohort_posts, announcements. No row means on. |
+| notification_preferences | One row per push type they turned off or on: new_posts, replies, cohort_posts, announcements. No row means on. |
 | member_feedback | Send a note (body, source `menu` or `shake`, screen, app and OS version, device) as themselves while active; read only what they sent. Status (`new`, `seen`, `done`) is set by admins in the portal. |
 | device_tokens | Register and remove their own phone through `register_device` and `unregister_device`; read only their own. |
 | avatars bucket | Upload to `avatars/<member_profile_id>/…` only. |
@@ -40,6 +40,18 @@ Keyed by `number` (Charlotte repeats). Dates are optional, so future cohorts can
 
 ## Push notifications (0005)
 
-Triggers on `feed_posts` and `feed_replies` queue one row per recipient in `push_outbox` (server only), skipping the author, inactive members, members with no phone registered, and anyone who switched that topic off. Announcements to everyone go to all active members; any post in a cohort space goes to that cohort; a reply goes to the post's author. Regular main-feed posts don't push.
+Triggers on `feed_posts` and `feed_replies` queue one row per recipient in `push_outbox` (server only), skipping the author, inactive members, members with no phone registered, and anyone who switched that topic off. Announcements go to everyone, the sender included (0007); any post in a cohort space goes to that cohort; a regular main-feed post goes to everyone but its author as `new_posts` (0008); a reply goes to the post's author. Pushes never cross between the real and sample networks.
 
 `announcements` holds drafts and scheduled announcements from the portal (admins only). `publish_announcement(id)` turns one into a feed post, which queues the pushes. A pg_cron job, `2ci-push-jobs`, runs `run_push_jobs()` every minute: it publishes due announcements and calls the portal's `/api/push/drain` with the Vault secrets `push_drain_url` and `push_drain_secret`. The portal holds the Apple key and delivers.
+
+## App Review sample network (0008)
+
+Apple's reviewer signs in as `appreview@the2ci.com` (password login, that address only) to a made-up network: 7 sample members, one sample cohort ("Austin Feb 2026", number 2), and a few posts and replies. Profiles and cohorts carry `is_sample`; a restrictive select policy on every member-facing table keeps each side to its own world, so the reviewer never sees real members and real members never see the sample. Pushes stay in the author's world. The portal reads with the secret key, so it filters `is_sample = false` itself and never shows the sample network.
+
+- Content lives in `supabase/sandbox/review_sandbox_seed.sql`. Re-run it before each submission to refresh the dates; it keeps the reviewer's profile so their login stays linked.
+- The login is created by hand in Supabase (Authentication, Users, Add user, with a password and auto-confirm), after the seed has run, so the link trigger finds the profile.
+- To remove it all: `delete from member_profiles where is_sample; delete from cohorts where is_sample;` and delete the login.
+
+## Account deletion requests (0008)
+
+Settings has "Ask to delete my account". It sends a feedback note with source `account_deletion`, which the portal's Feedback page labels "asked to delete their account". The app promises removal within 7 days and an email when it's done; an admin does it by hand.

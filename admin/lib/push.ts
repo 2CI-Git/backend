@@ -15,7 +15,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 type OutboxRow = {
   id: number;
   member_profile_id: string;
-  topic: "replies" | "cohort_posts" | "announcements";
+  topic: "new_posts" | "replies" | "cohort_posts" | "announcements";
   title: string;
   body: string;
   post_id: string | null;
