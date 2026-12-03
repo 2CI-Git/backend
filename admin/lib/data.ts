@@ -134,61 +134,6 @@ export async function getPickLists({ db }: Admin): Promise<{ challenges: PickOpt
   };
 }
 
-/** Today's date in New York, matching touch_last_active() in the database. */
-export function todayInNewYork(now = new Date()): string {
-  return now.toLocaleDateString("en-CA", { timeZone: "America/New_York" });
-}
-
-function addDays(day: string, n: number): string {
-  const d = new Date(`${day}T12:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
-}
-
-export type WeeklyActive = {
-  /** Rolling 7 days ending today. */
-  current: { active: number; eligible: number; people: { id: string; name: string; avatar_url: string }[] };
-  previous: number;
-  /** Rolling-7-day active count at the end of each of the last 8 weeks. */
-  trend: { weekEnding: string; active: number }[];
-};
-
-export async function getWeeklyActive({ db }: Admin, roster: RosterRow[]): Promise<WeeklyActive> {
-  const today = todayInNewYork();
-  const since = addDays(today, -7 * 8 + 1);
-  const { data, error } = await db
-    .from("member_activity")
-    .select("member_profile_id, active_on")
-    .gte("active_on", since);
-  if (error) throw error;
-
-  const active = new Set(roster.filter((r) => r.is_active).map((r) => r.id));
-  const rows = (data ?? []).filter((r) => active.has(r.member_profile_id));
-
-  const activeBetween = (from: string, to: string) =>
-    new Set(rows.filter((r) => r.active_on >= from && r.active_on <= to).map((r) => r.member_profile_id));
-
-  const thisWeek = activeBetween(addDays(today, -6), today);
-  const lastWeek = activeBetween(addDays(today, -13), addDays(today, -7));
-
-  const trend = Array.from({ length: 8 }, (_, i) => {
-    const end = addDays(today, -7 * (7 - i));
-    return { weekEnding: end, active: activeBetween(addDays(end, -6), end).size };
-  });
-
-  return {
-    current: {
-      active: thisWeek.size,
-      eligible: active.size,
-      people: roster
-        .filter((r) => thisWeek.has(r.id))
-        .map(({ id, name, avatar_url }) => ({ id, name, avatar_url })),
-    },
-    previous: lastWeek.size,
-    trend,
-  };
-}
-
 export type PostRow = {
   id: string;
   type: string;

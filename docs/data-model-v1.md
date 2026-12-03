@@ -31,7 +31,7 @@ A deactivated member (`is_active = false`) loses every permission immediately, e
 ## Functions the app calls
 
 - `claim_my_profile()` after sign-in: links the login to the pre-seeded profile with the same email, if a trigger has not already done it. Returns the profile id.
-- `touch_last_active()` on open and foreground: sets `last_active_at` and records today in `member_activity`, which drives weekly active members.
+- `record_activity(kind)` (0006): the app reports a real visit (`visit`: opened a post or profile, stayed 30 seconds, or did anything), plus `post_opened`, `profile_viewed`, and `profile_edited`. Stored as a count per member, day, and kind in `member_daily_activity` (admins read; nobody writes directly). Never which post or whose profile. A visit also sets `last_active_at` and records the day in `member_activity`. `touch_last_active()` is now a no-op kept for old builds: opening the app no longer counts on its own.
 - `my_permissions()`: the signed-in member's permissions.
 
 ## Cohorts

@@ -104,7 +104,7 @@ begin
     exception when insufficient_privilege then null; end;
     assert (select phone_number from member_phones where member_profile_id = '00000000-0000-0000-0000-0000000000f1') = '555-0106', 'frank phone untouched';
 
-    perform touch_last_active();
+    perform record_activity('visit');
     assert (select last_active_at is not null from member_profiles where id = current_profile_id()), 'last active';
     assert (select count(*) from my_permissions()) = 7, 'member has 7 permissions';
     assert claim_my_profile() = '00000000-0000-0000-0000-0000000000a1', 'claim returns own';
