@@ -55,3 +55,7 @@ Apple's reviewer signs in as `appreview@the2ci.com` (password login, that addres
 ## Account deletion requests (0008)
 
 Settings has "Ask to delete my account". It sends a feedback note with source `account_deletion`, which the portal's Feedback page labels "asked to delete their account". The app promises removal within 7 days and an email when it's done; an admin does it by hand.
+
+## Metro areas (0009)
+
+`member_profiles.area` is filled by a trigger from the Census Bureau's July 2023 metro-area lists (tables `metro_areas`, `metro_counties`, `metro_cities`): the county the app saved with the city wins, then the city if it is a principal city of a metro area, else it stays empty and the app shows the city. Micropolitan areas don't count. The portal clears `county` when an admin types a new city. To refresh the lists, regenerate the inserts from the Census delineation files (lists 1 and 2) in a new migration.
