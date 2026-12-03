@@ -26,7 +26,7 @@ export default async function MemberPage({ params, searchParams }: PageProps<"/m
   if (!member) notFound();
 
   const accessNote = {
-    "not-invited": "Nothing sent yet",
+    "not-invited": member.is_active ? "Nothing sent yet" : "Hidden from the app until you invite them",
     invited: `Invite sent ${timeAgo(member.invitedAt)}`,
     joined: member.last_active_at ? `Last active ${timeAgo(member.last_active_at)}` : "No app activity recorded yet",
     deactivated: "Hidden from the directory and can't sign in",
@@ -54,6 +54,7 @@ export default async function MemberPage({ params, searchParams }: PageProps<"/m
           name={member.name}
           email={member.email}
           access={member.access}
+          isActive={member.is_active}
           isSelf={member.id === admin.profileId}
         />
       </header>
