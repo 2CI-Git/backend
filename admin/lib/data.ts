@@ -1,6 +1,6 @@
 import "server-only";
 import { listAuthUsers, type Admin } from "@/lib/admin";
-import type { AccessStatus, Cohort, FeedbackStatus, Role } from "@/lib/types";
+import type { AccessStatus, AnnouncementStatus, Cohort, FeedbackStatus, Role } from "@/lib/types";
 
 export type RosterRow = {
   id: string;
@@ -259,4 +259,60 @@ export async function countNewFeedback({ db }: Admin): Promise<number> {
     .select("id", { count: "exact", head: true })
     .eq("status", "new");
   return error ? 0 : (count ?? 0);
+}
+
+export type AnnouncementRow = {
+  id: string;
+  title: string;
+  body: string;
+  cohort_id: string | null;
+  status: AnnouncementStatus;
+  send_at: string | null;
+  sent_at: string | null;
+  post_id: string | null;
+  created_at: string;
+  updated_at: string;
+  cohort: { number: number; name: string; city: string | null } | null;
+};
+
+const ANNOUNCEMENT_COLUMNS =
+  "id, title, body, cohort_id, status, send_at, sent_at, post_id, created_at, updated_at, cohort:cohorts(number, name, city)";
+
+/** All announcements, or null when the table isn't there yet (0005 not applied). */
+export async function getAnnouncements({ db }: Admin): Promise<AnnouncementRow[] | null> {
+  const { data, error } = await db.from("announcements").select(ANNOUNCEMENT_COLUMNS).order("created_at", { ascending: false });
+  if (error) {
+    if (error.code === "PGRST205" || error.code === "42P01") return null;
+    throw error;
+  }
+  return (data ?? []) as unknown as AnnouncementRow[];
+}
+
+export async function getAnnouncement({ db }: Admin, id: string): Promise<AnnouncementRow | null> {
+  const { data } = await db.from("announcements").select(ANNOUNCEMENT_COLUMNS).eq("id", id).maybeSingle();
+  return (data as unknown as AnnouncementRow) ?? null;
+}
+
+/** Who an announcement would reach: active members, and how many have a phone set up for notifications. */
+export type Reach = { members: number; phones: number };
+
+export async function getAudienceReach({ db, profileId }: Admin): Promise<Record<string, Reach>> {
+  const [{ data: members, error }, { data: tokens }] = await Promise.all([
+    db.from("member_profiles").select("id, cohort_id").eq("is_active", true).neq("id", profileId),
+    db.from("device_tokens").select("member_profile_id"),
+  ]);
+  if (error) throw error;
+  const withPhone = new Set((tokens ?? []).map((t) => t.member_profile_id as string));
+  const reach: Record<string, Reach> = { all: { members: 0, phones: 0 } };
+  for (const m of members ?? []) {
+    const has = withPhone.has(m.id) ? 1 : 0;
+    reach.all.members += 1;
+    reach.all.phones += has;
+    if (m.cohort_id) {
+      reach[m.cohort_id] ??= { members: 0, phones: 0 };
+      reach[m.cohort_id].members += 1;
+      reach[m.cohort_id].phones += has;
+    }
+  }
+  return reach;
 }

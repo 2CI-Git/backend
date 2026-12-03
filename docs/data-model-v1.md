@@ -25,6 +25,7 @@ A deactivated member (`is_active = false`) loses every permission immediately, e
 | feed_replies | Reply to any post they can read; edit and delete their own. |
 | notification_preferences | One row per push type they turned off or on: replies, cohort_posts, announcements. No row means on. |
 | member_feedback | Send a note (body, source `menu` or `shake`, screen, app and OS version, device) as themselves while active; read only what they sent. Status (`new`, `seen`, `done`) is set by admins in the portal. |
+| device_tokens | Register and remove their own phone through `register_device` and `unregister_device`; read only their own. |
 | avatars bucket | Upload to `avatars/<member_profile_id>/…` only. |
 
 ## Functions the app calls
@@ -36,3 +37,9 @@ A deactivated member (`is_active = false`) loses every permission immediately, e
 ## Cohorts
 
 Keyed by `number` (Charlotte repeats). Dates are optional, so future cohorts can be added before dates are set.
+
+## Push notifications (0005)
+
+Triggers on `feed_posts` and `feed_replies` queue one row per recipient in `push_outbox` (server only), skipping the author, inactive members, members with no phone registered, and anyone who switched that topic off. Announcements to everyone go to all active members; any post in a cohort space goes to that cohort; a reply goes to the post's author. Regular main-feed posts don't push.
+
+`announcements` holds drafts and scheduled announcements from the portal (admins only). `publish_announcement(id)` turns one into a feed post, which queues the pushes. A pg_cron job, `2ci-push-jobs`, runs `run_push_jobs()` every minute: it publishes due announcements and calls the portal's `/api/push/drain` with the Vault secrets `push_drain_url` and `push_drain_secret`. The portal holds the Apple key and delivers.

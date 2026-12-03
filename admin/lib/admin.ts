@@ -28,6 +28,15 @@ function service(): SupabaseClient {
   return serviceClient;
 }
 
+/**
+ * The secret-key client for server code that no admin is signed in to: the
+ * push sender, which proves itself with PUSH_DRAIN_SECRET instead. Never call
+ * this from a page or a server action; those use requireAdmin().
+ */
+export function systemClient(): SupabaseClient {
+  return service();
+}
+
 export type Admin = {
   userId: string;
   profileId: string;

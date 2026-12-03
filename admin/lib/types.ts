@@ -52,3 +52,5 @@ export const FEEDBACK_STATUS_LABEL: Record<FeedbackStatus, string> = {
   seen: "Seen",
   done: "Done",
 };
+
+export type AnnouncementStatus = "draft" | "scheduled" | "sent";

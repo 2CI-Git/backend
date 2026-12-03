@@ -52,3 +52,54 @@ export function timeAgo(value: string | null | undefined, now = Date.now()) {
 export function plural(n: number, one: string, many = `${one}s`) {
   return `${n} ${n === 1 ? one : many}`;
 }
+
+/*
+ * Announcement times are typed in Eastern time (where Mark is), whatever
+ * zone the server runs in. datetime-local inputs carry no zone, so convert.
+ */
+const ET = "America/New_York";
+
+function zoneOffsetMs(utcMs: number, timeZone: string) {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      hourCycle: "h23",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+    })
+      .formatToParts(new Date(utcMs))
+      .map((p) => [p.type, p.value]),
+  );
+  const asUtc = Date.UTC(+parts.year, +parts.month - 1, +parts.day, +parts.hour, +parts.minute, +parts.second);
+  return asUtc - utcMs;
+}
+
+/** "2026-12-05T09:00" in Eastern time → ISO instant, or null if malformed. */
+export function easternInputToIso(value: string): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(value);
+  if (!m) return null;
+  const wall = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
+  let utc = wall - zoneOffsetMs(wall, ET);
+  utc = wall - zoneOffsetMs(utc, ET); // settle across a DST change
+  return new Date(utc).toISOString();
+}
+
+/** ISO instant → "2026-12-05T09:00" in Eastern time, for a datetime-local input. */
+export function isoToEasternInput(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const ms = new Date(iso).getTime();
+  return new Date(ms + zoneOffsetMs(ms, ET)).toISOString().slice(0, 16);
+}
+
+/** "Fri, Dec 5 at 9:00 AM ET" */
+export function formatWhen(iso: string | null | undefined) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  const day = d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: ET });
+  const time = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: ET });
+  return `${day} at ${time} ET`;
+}
