@@ -5,7 +5,11 @@ import { sessionClient } from "@/lib/supabase/session";
 const go = (to: string) => new Response(null, { status: 303, headers: { Location: to } });
 
 export async function GET(request: NextRequest) {
-  const code = request.nextUrl.searchParams.get("code");
+  const params = request.nextUrl.searchParams;
+  // Google sign-in for an account with no 2CI login comes back with an error
+  // (sign-ups are off), not a code.
+  if (params.get("error")) return go("/login?reason=google-denied");
+  const code = params.get("code");
   if (code) {
     const supabase = await sessionClient();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
