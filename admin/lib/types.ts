@@ -1,0 +1,44 @@
+export const ROLES = ["member", "council", "admin"] as const;
+export type Role = (typeof ROLES)[number];
+
+export const ROLE_LABEL: Record<Role, string> = {
+  member: "Member",
+  council: "Council",
+  admin: "Admin",
+};
+
+export const COHORT_STATUSES = ["planned", "upcoming", "active", "completed"] as const;
+export type CohortStatus = (typeof COHORT_STATUSES)[number];
+
+export const COHORT_STATUS_LABEL: Record<CohortStatus, string> = {
+  planned: "Planned",
+  upcoming: "Upcoming",
+  active: "In session",
+  completed: "Complete",
+};
+
+export type AccessStatus = "not-invited" | "invited" | "joined" | "deactivated";
+
+export const ACCESS_LABEL: Record<AccessStatus, string> = {
+  "not-invited": "Not invited",
+  invited: "Invited",
+  joined: "Joined",
+  deactivated: "Deactivated",
+};
+
+export type Cohort = {
+  id: string;
+  number: number;
+  name: string;
+  city: string | null;
+  starts_on: string | null;
+  ends_on: string | null;
+  status: CohortStatus;
+};
+
+/** Pick limits enforced by the database trigger (migration 0003). */
+export const MAX_CHALLENGES = 2;
+export const MAX_GOALS = 3;
+
+/** A challenge shows in the member directory once this many share it. */
+export const DIRECTORY_THRESHOLD = 3;

@@ -1,0 +1,279 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { requireAdmin, listAuthUsers } from "@/lib/admin";
+import { MAX_CHALLENGES, MAX_GOALS, ROLES, type Role } from "@/lib/types";
+
+export type FormState = { ok?: string; error?: string; fieldErrors?: Record<string, string> };
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const UUID = /^[0-9a-f-]{36}$/i;
+
+function text(form: FormData, key: string, max = 300) {
+  return String(form.get(key) ?? "").trim().slice(0, max);
+}
+
+type ProfileInput = {
+  values: {
+    name: string;
+    email: string;
+    role: Role;
+    cohort_id: string | null;
+    title: string;
+    company: string;
+    city: string;
+    state: string;
+    profile_headline: string;
+    linkedin_url: string;
+  };
+  phone: string;
+  hidePhone: boolean;
+  challengeIds: string[];
+  goalIds: string[];
+};
+
+/** Parses and validates the member form. Values go to the database with the
+ * secret key, so nothing here is trusted until it passes these checks. */
+async function readProfile(form: FormData): Promise<ProfileInput | { fieldErrors: Record<string, string> }> {
+  const { db } = await requireAdmin();
+  const fieldErrors: Record<string, string> = {};
+
+  const name = text(form, "name", 120);
+  const email = text(form, "email", 254).toLowerCase();
+  const role = text(form, "role") as Role;
+  const cohortId = text(form, "cohort_id") || null;
+  let linkedin = text(form, "linkedin_url", 300);
+
+  if (!name) fieldErrors.name = "Add a name.";
+  if (!EMAIL.test(email)) fieldErrors.email = "Enter a valid email address.";
+  if (!ROLES.includes(role)) fieldErrors.role = "Pick a role.";
+  if (cohortId) {
+    const { data } = UUID.test(cohortId)
+      ? await db.from("cohorts").select("id").eq("id", cohortId).maybeSingle()
+      : { data: null };
+    if (!data) fieldErrors.cohort_id = "That cohort no longer exists.";
+  }
+  if (linkedin) {
+    if (!/^https?:\/\//i.test(linkedin)) linkedin = `https://${linkedin}`;
+    try {
+      const host = new URL(linkedin).hostname;
+      if (!/(^|\.)linkedin\.com$/i.test(host)) fieldErrors.linkedin_url = "Use a linkedin.com profile link.";
+    } catch {
+      fieldErrors.linkedin_url = "Use a linkedin.com profile link.";
+    }
+  }
+
+  const challengeIds = form.getAll("challenges").map(String).filter((v) => UUID.test(v));
+  const goalIds = form.getAll("goals").map(String).filter((v) => UUID.test(v));
+  if (challengeIds.length > MAX_CHALLENGES) fieldErrors.challenges = `Pick up to ${MAX_CHALLENGES}.`;
+  if (goalIds.length > MAX_GOALS) fieldErrors.goals = `Pick up to ${MAX_GOALS}.`;
+
+  if (Object.keys(fieldErrors).length) return { fieldErrors };
+
+  return {
+    values: {
+      name,
+      email,
+      role,
+      cohort_id: cohortId,
+      title: text(form, "title", 120),
+      company: text(form, "company", 120),
+      city: text(form, "city", 80),
+      state: text(form, "state", 40),
+      profile_headline: text(form, "profile_headline", 200),
+      linkedin_url: linkedin,
+    },
+    phone: text(form, "phone", 40),
+    hidePhone: form.get("hide_phone") === "on",
+    challengeIds,
+    goalIds,
+  };
+}
+
+async function replacePicks(profileId: string, input: ProfileInput) {
+  const { db } = await requireAdmin();
+  // Remove first, then add, so the pick-limit trigger never sees old + new.
+  const del = await Promise.all([
+    db.from("member_affinity_labels").delete().eq("member_profile_id", profileId),
+    db.from("member_goals").delete().eq("member_profile_id", profileId),
+  ]);
+  for (const r of del) if (r.error) throw r.error;
+
+  if (input.challengeIds.length) {
+    const { error } = await db
+      .from("member_affinity_labels")
+      .insert(input.challengeIds.map((id) => ({ member_profile_id: profileId, affinity_label_id: id })));
+    if (error) throw error;
+  }
+  if (input.goalIds.length) {
+    const { error } = await db
+      .from("member_goals")
+      .insert(input.goalIds.map((id) => ({ member_profile_id: profileId, goal_id: id })));
+    if (error) throw error;
+  }
+
+  const { error } = await db
+    .from("member_phones")
+    .upsert({ member_profile_id: profileId, phone_number: input.phone, hide_phone: input.hidePhone });
+  if (error) throw error;
+}
+
+function duplicateEmail(error: { code?: string; message?: string } | null) {
+  return error?.code === "23505" && /email/i.test(error.message ?? "");
+}
+
+export async function createMember(_: FormState, form: FormData): Promise<FormState> {
+  const { db } = await requireAdmin();
+  const input = await readProfile(form);
+  if ("fieldErrors" in input) return { error: "Check the highlighted fields.", fieldErrors: input.fieldErrors };
+
+  const { data, error } = await db.from("member_profiles").insert(input.values).select("id").single();
+  if (duplicateEmail(error)) {
+    return { error: "Someone on the roster already uses that email.", fieldErrors: { email: "Already on the roster." } };
+  }
+  if (error) return { error: "Couldn't save. Try again in a moment." };
+
+  try {
+    await replacePicks(data.id, input);
+  } catch {
+    return { error: "Saved the profile, but not the picks or phone. Open it and save again." };
+  }
+
+  revalidatePath("/members");
+  redirect(`/members/${data.id}?saved=1`);
+}
+
+export async function updateMember(id: string, _: FormState, form: FormData): Promise<FormState> {
+  const admin = await requireAdmin();
+  const { db } = admin;
+  if (!UUID.test(id)) return { error: "Unknown member." };
+
+  const input = await readProfile(form);
+  if ("fieldErrors" in input) return { error: "Check the highlighted fields.", fieldErrors: input.fieldErrors };
+
+  const { data: current } = await db.from("member_profiles").select("id, user_id, email, role").eq("id", id).maybeSingle();
+  if (!current) return { error: "This member no longer exists." };
+
+  if (id === admin.profileId && input.values.role !== "admin") {
+    return {
+      error: "You can't remove your own admin role. Ask another admin to do it, so the portal always has one.",
+      fieldErrors: { role: "Ask another admin to change this." },
+    };
+  }
+
+  // Keep the login email in step with the profile once someone has a login.
+  if (current.user_id && current.email.toLowerCase() !== input.values.email) {
+    const { error } = await db.auth.admin.updateUserById(current.user_id, {
+      email: input.values.email,
+      email_confirm: true,
+    });
+    if (error) {
+      return {
+        error: "Couldn't change their sign-in email. Another login may already use it.",
+        fieldErrors: { email: "Already used by another login." },
+      };
+    }
+  }
+
+  const { error } = await db.from("member_profiles").update(input.values).eq("id", id);
+  if (duplicateEmail(error)) {
+    return { error: "Someone on the roster already uses that email.", fieldErrors: { email: "Already on the roster." } };
+  }
+  if (error) return { error: "Couldn't save. Try again in a moment." };
+
+  try {
+    await replacePicks(id, input);
+  } catch {
+    return { error: "Saved the profile, but not the picks or phone. Try saving again." };
+  }
+
+  revalidatePath("/members");
+  revalidatePath(`/members/${id}`);
+  return { ok: "Saved." };
+}
+
+export async function inviteMember(id: string): Promise<FormState> {
+  const { db } = await requireAdmin();
+  if (!UUID.test(id)) return { error: "Unknown member." };
+
+  const { data: p } = await db
+    .from("member_profiles")
+    .select("id, email, is_active, user_id")
+    .eq("id", id)
+    .maybeSingle();
+  if (!p) return { error: "This member no longer exists." };
+  if (!p.is_active) return { error: "Reactivate this member before inviting them." };
+
+  if (p.user_id) {
+    const { data } = await db.auth.admin.getUserById(p.user_id);
+    if (data.user?.last_sign_in_at) return { error: "They've already joined. No invite needed." };
+  }
+
+  const redirectTo = process.env.MEMBER_INVITE_REDIRECT_URL || undefined;
+  const { data, error } = await db.auth.admin.inviteUserByEmail(p.email, { redirectTo });
+
+  if (error) {
+    if (error.status === 429) return { error: "Too many emails sent in the last hour. Try again later." };
+    if (/smtp|sending|email/i.test(error.message)) {
+      return { error: "The invite email couldn't be sent. Check the email settings in Supabase (custom SMTP)." };
+    }
+    if (/already been registered|already registered|exists/i.test(error.message)) {
+      // Their login exists (for example, invited before) but they never signed in.
+      // A magic link works as a fresh invite.
+      const resend = await db.auth.signInWithOtp({
+        email: p.email,
+        options: { shouldCreateUser: false, emailRedirectTo: redirectTo },
+      });
+      if (resend.error) return { error: "Couldn't resend the invite. Try again in a few minutes." };
+      await linkLogin(id, p.email);
+      revalidatePath(`/members/${id}`);
+      revalidatePath("/members");
+      return { ok: `Invite sent again to ${p.email}.` };
+    }
+    return { error: "Couldn't send the invite. Try again in a moment." };
+  }
+
+  if (data.user && !p.user_id) {
+    await db.from("member_profiles").update({ user_id: data.user.id }).eq("id", id).is("user_id", null);
+  }
+  revalidatePath(`/members/${id}`);
+  revalidatePath("/members");
+  return { ok: `Invite sent to ${p.email}.` };
+}
+
+async function linkLogin(profileId: string, email: string) {
+  const { db } = await requireAdmin();
+  const users = await listAuthUsers(db);
+  const user = users.find((u) => u.email?.toLowerCase() === email.toLowerCase());
+  if (user) {
+    await db.from("member_profiles").update({ user_id: user.id }).eq("id", profileId).is("user_id", null);
+  }
+}
+
+/** Deactivating hides the member from the app and blocks their sign-in.
+ * Nothing is deleted, so reactivating restores everything. */
+export async function setMemberActive(id: string, active: boolean): Promise<FormState> {
+  const admin = await requireAdmin();
+  const { db } = admin;
+  if (!UUID.test(id)) return { error: "Unknown member." };
+  if (id === admin.profileId && !active) return { error: "You can't deactivate yourself." };
+
+  const { data: p } = await db.from("member_profiles").select("user_id").eq("id", id).maybeSingle();
+  if (!p) return { error: "This member no longer exists." };
+
+  if (p.user_id) {
+    const { error } = await db.auth.admin.updateUserById(p.user_id, {
+      ban_duration: active ? "none" : "876000h",
+    });
+    if (error) return { error: "Couldn't update their sign-in. Nothing was changed." };
+  }
+
+  const { error } = await db.from("member_profiles").update({ is_active: active }).eq("id", id);
+  if (error) return { error: "Couldn't save. Try again in a moment." };
+
+  revalidatePath(`/members/${id}`);
+  revalidatePath("/members");
+  revalidatePath("/");
+  return { ok: active ? "Reactivated. They can sign in again." : "Deactivated. They can no longer sign in." };
+}
