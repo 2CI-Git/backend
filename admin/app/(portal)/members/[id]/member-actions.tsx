@@ -10,12 +10,14 @@ export function MemberActions({
   name,
   email,
   access,
+  isActive,
   isSelf,
 }: {
   id: string;
   name: string;
   email: string;
   access: AccessStatus;
+  isActive: boolean;
   isSelf: boolean;
 }) {
   const [result, setResult] = useState<FormState>({});
@@ -34,7 +36,7 @@ export function MemberActions({
         <ConfirmButton
           className="btn btn-primary"
           title={`Invite ${first}?`}
-          body={`We'll email ${email} a link to set up the 2CI app. Check their profile first, since it's the first thing they'll see.`}
+          body={`We'll email ${email} a link to set up the 2CI app, and their profile becomes visible to other members. Check it first, since it's the first thing they'll see.`}
           confirmLabel="Send invite"
           action={async () => setResult(await inviteMember(id))}
         >
@@ -57,7 +59,7 @@ export function MemberActions({
           Reactivate
         </ConfirmButton>
       ) : (
-        !isSelf && (
+        !isSelf && !(access === "not-invited" && !isActive) && (
           <ConfirmButton
             className="btn btn-danger"
             title={`Deactivate ${first}?`}

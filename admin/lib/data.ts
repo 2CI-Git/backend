@@ -28,9 +28,12 @@ const PROFILE_COLUMNS =
 
 type AuthUser = Awaited<ReturnType<typeof listAuthUsers>>[number];
 
+/** A profile with no login is "not invited" whether or not it is active yet:
+ * pre-seeded profiles stay inactive (hidden from the app) until the invite
+ * goes out. "Deactivated" means someone with a login was switched off. */
 function accessFor(isActive: boolean, user: AuthUser | undefined): AccessStatus {
-  if (!isActive) return "deactivated";
   if (!user) return "not-invited";
+  if (!isActive) return "deactivated";
   return user.last_sign_in_at ? "joined" : "invited";
 }
 

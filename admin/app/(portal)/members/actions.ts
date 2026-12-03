@@ -203,11 +203,19 @@ export async function inviteMember(id: string): Promise<FormState> {
     .eq("id", id)
     .maybeSingle();
   if (!p) return { error: "This member no longer exists." };
-  if (!p.is_active) return { error: "Reactivate this member before inviting them." };
+  // A login that was switched off comes back through Reactivate, not a new invite.
+  if (p.user_id && !p.is_active) return { error: "Reactivate this member instead of inviting them again." };
 
   if (p.user_id) {
     const { data } = await db.auth.admin.getUserById(p.user_id);
     if (data.user?.last_sign_in_at) return { error: "They've already joined. No invite needed." };
+  }
+
+  // Pre-seeded profiles stay hidden until invited. Inviting makes them visible,
+  // so a new cohort's members can use the app before the cohort meets.
+  if (!p.is_active) {
+    const { error } = await db.from("member_profiles").update({ is_active: true }).eq("id", id);
+    if (error) return { error: "Couldn't activate their profile. Nothing was sent." };
   }
 
   const redirectTo = process.env.MEMBER_INVITE_REDIRECT_URL || undefined;
