@@ -152,7 +152,7 @@ export async function updateMember(id: string, _: FormState, form: FormData): Pr
   const input = await readProfile(form);
   if ("fieldErrors" in input) return { error: "Check the highlighted fields.", fieldErrors: input.fieldErrors };
 
-  const { data: current } = await db.from("member_profiles").select("id, user_id, email, role").eq("id", id).maybeSingle();
+  const { data: current } = await db.from("member_profiles").select("id, user_id, email, role, city, state").eq("id", id).maybeSingle();
   if (!current) return { error: "This member no longer exists." };
 
   if (id === admin.profileId && input.values.role !== "admin") {
@@ -176,7 +176,12 @@ export async function updateMember(id: string, _: FormState, form: FormData): Pr
     }
   }
 
-  const { error } = await db.from("member_profiles").update(input.values).eq("id", id);
+  // A new city typed here has no county, so drop the old one and let the
+  // database group them by the city instead (migration 0009).
+  const moved = current.city !== input.values.city || current.state !== input.values.state;
+  const values = moved ? { ...input.values, county: "" } : input.values;
+
+  const { error } = await db.from("member_profiles").update(values).eq("id", id);
   if (duplicateEmail(error)) {
     return { error: "Someone on the roster already uses that email.", fieldErrors: { email: "Already on the roster." } };
   }
