@@ -14,6 +14,7 @@ This repo owns database schema, Supabase migrations, seeds, backend/admin utilit
 ## Structure
 
 ```text
+admin/                Web admin portal (Next.js, deployed on Vercel at admin.the2ci.com)
 supabase/
   migrations/
     0001_initial_schema.sql
