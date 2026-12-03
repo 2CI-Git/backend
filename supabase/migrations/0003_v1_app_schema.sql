@@ -549,7 +549,9 @@ using (member_profile_id = public.current_profile_id())
 with check (member_profile_id = public.current_profile_id());
 
 revoke update on public.member_phones from authenticated;
-grant update (phone_number, hide_phone, updated_at) on public.member_phones to authenticated;
+-- member_profile_id is included so the app can upsert its own row; the
+-- policy's with-check still pins it to the caller's profile.
+grant update (member_profile_id, phone_number, hide_phone, updated_at) on public.member_phones to authenticated;
 
 -- ---------------------------------------------------------------------------
 -- 9. Feed: private cohort posts, announcements, tighter access
@@ -653,7 +655,9 @@ alter table public.notification_preferences
     check (type in ('replies', 'cohort_posts', 'announcements'));
 
 revoke update on public.notification_preferences from authenticated;
-grant update (push_enabled, updated_at) on public.notification_preferences to authenticated;
+-- member_profile_id and type are included so the app can upsert; the update
+-- policy pins the row to the caller and the check constraint pins the type.
+grant update (member_profile_id, type, push_enabled, updated_at) on public.notification_preferences to authenticated;
 
 -- ---------------------------------------------------------------------------
 -- 11. Last active, for weekly active members

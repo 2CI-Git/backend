@@ -90,6 +90,20 @@ begin
     begin insert into notification_preferences (member_profile_id, type) values (current_profile_id(), 'travel_flags'); assert false, 'old pref type';
     exception when check_violation then null; end;
 
+    -- the app's upserts (PostgREST merge-duplicates = on conflict do update of every sent column)
+    insert into notification_preferences (member_profile_id, type, push_enabled) values (current_profile_id(), 'cohort_posts', true)
+    on conflict (member_profile_id, type) do update set member_profile_id = excluded.member_profile_id, type = excluded.type, push_enabled = excluded.push_enabled;
+    assert (select push_enabled from notification_preferences where type = 'cohort_posts'), 'pref upsert';
+    insert into member_phones (member_profile_id, phone_number, hide_phone) values (current_profile_id(), '555-0199', true)
+    on conflict (member_profile_id) do update set member_profile_id = excluded.member_profile_id, phone_number = excluded.phone_number, hide_phone = excluded.hide_phone;
+    assert (select phone_number from member_phones where member_profile_id = current_profile_id()) = '555-0199', 'phone upsert';
+    begin
+        insert into member_phones (member_profile_id, phone_number) values ('00000000-0000-0000-0000-0000000000f1', 'x')
+        on conflict (member_profile_id) do update set phone_number = excluded.phone_number;
+        assert false, 'upsert onto frank phone';
+    exception when insufficient_privilege then null; end;
+    assert (select phone_number from member_phones where member_profile_id = '00000000-0000-0000-0000-0000000000f1') = '555-0106', 'frank phone untouched';
+
     perform touch_last_active();
     assert (select last_active_at is not null from member_profiles where id = current_profile_id()), 'last active';
     assert (select count(*) from my_permissions()) = 7, 'member has 7 permissions';
