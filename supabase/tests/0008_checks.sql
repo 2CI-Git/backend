@@ -92,6 +92,28 @@ do $$ begin
 end $$;
 commit;
 
+-- Members can switch new-post pushes off.
+delete from push_outbox;
+insert into notification_preferences (member_profile_id, type, push_enabled) select id, 'new_posts', false from member_profiles where name = 'Erin';
+begin;
+select set_config('request.jwt.claim.sub', :'alice', true), set_config('request.jwt.claims', '{"email":"alice@example.com"}', true);
+set local role authenticated;
+insert into feed_posts (author_profile_id, type, title, body) values (current_profile_id(), 'resource', 'A good read', 'b');
+commit;
+do $$ begin
+    assert (select string_agg(m.name, ',') from push_outbox o join member_profiles m on m.id = o.member_profile_id) = 'Dana', 'new post respects the switch, skips author and reviewer';
+    raise notice 'new post pushes: ok';
+end $$;
+delete from notification_preferences;
+
+-- Refreshing the seed with the reviewer's phone registered queues nothing.
+delete from push_outbox;
+\i :dir/../sandbox/review_sandbox_seed.sql
+do $$ begin
+    assert (select count(*) from push_outbox) = 0, 'refresh pushed nothing';
+    assert (select count(*) from device_tokens d join member_profiles m on m.id = d.member_profile_id where m.is_sample) = 1, 'reviewer phone kept';
+end $$;
+
 -- A real announcement skips the reviewer's phone.
 delete from push_outbox;
 do $$

@@ -93,8 +93,8 @@ select p.id::uuid, g.id from (values
 ) p(id, goal)
 join public.goals g on g.name = p.goal;
 
--- Posts are inserted directly, so the push trigger finds no sample phones and
--- queues nothing.
+-- Posts go in directly. Any pushes they queue (to the reviewer's phone, once
+-- registered) are cleared before commit, at the end of this file.
 insert into public.feed_posts (id, author_profile_id, type, title, body, cohort_id, created_at) values
     ('5a000000-0000-0000-0000-0000000000f1', '5a000000-0000-0000-0000-000000000006', 'announcement',
      'Spring gathering: save the date',
@@ -133,5 +133,9 @@ insert into public.feed_replies (post_id, author_profile_id, body, created_at) v
     ('5a000000-0000-0000-0000-0000000000f5', '5a000000-0000-0000-0000-000000000007',
      'I''ll be there Wednesday through Friday. Count me in.',
      now() - interval '18 hours');
+
+delete from public.push_outbox
+where post_id in (select p.id from public.feed_posts p join public.member_profiles m on m.id = p.author_profile_id where m.is_sample)
+   or member_profile_id in (select id from public.member_profiles where is_sample);
 
 commit;

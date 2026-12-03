@@ -1,7 +1,8 @@
 -- 0008: getting ready for Apple's App Review.
 --
 -- 1. A sample network for the reviewer (below).
--- 2. "Ask to delete my account" in the app's Settings (at the end).
+-- 2. A push to the network for each new main-feed post.
+-- 3. "Ask to delete my account" in the app's Settings (at the end).
 --
 -- Mark (3 Dec 2026) chose a sandbox: the reviewer signs in to a small made-up
 -- network and never sees real members, and real members (and the portal)
@@ -74,7 +75,16 @@ create policy sample_world on public.member_daily_activity as restrictive for se
     using (public.in_viewers_world(member_profile_id));
 
 -- Pushes stay in the author's world: Mark's announcements skip the reviewer,
--- and the reviewer's posts can't reach a real phone.
+-- and the reviewer's posts can't reach a real phone. Also new (Mark, 3 Dec):
+-- a post in the main feed notifies everyone but its author, as "new_posts",
+-- which members can switch off. Replies are unchanged.
+alter table public.notification_preferences drop constraint notification_preferences_type_valid;
+alter table public.notification_preferences add constraint notification_preferences_type_valid
+    check (type in ('new_posts', 'replies', 'cohort_posts', 'announcements'));
+alter table public.push_outbox drop constraint push_outbox_topic_check;
+alter table public.push_outbox add constraint push_outbox_topic_check
+    check (topic in ('new_posts', 'replies', 'cohort_posts', 'announcements'));
+
 create or replace function public.queue_post_push()
 returns trigger
 language plpgsql security definer
@@ -101,17 +111,22 @@ begin
             perform public.queue_push(recipients, new.author_profile_id, 'cohort_posts',
                 coalesce(author_name, 'Someone') || ' in Cohort ' || cohort_number, new.title, new.id, new.cohort_id);
         end if;
-    elsif new.type::text = 'announcement' then
+    else
         select array_agg(id) into recipients from public.member_profiles where is_sample = author_sample;
-        perform public.queue_push(recipients, null, 'announcements',
-            new.title, new.body, new.id, null);
+        if new.type::text = 'announcement' then
+            perform public.queue_push(recipients, null, 'announcements',
+                new.title, new.body, new.id, null);
+        else
+            perform public.queue_push(recipients, new.author_profile_id, 'new_posts',
+                coalesce(author_name, 'Someone') || ' posted', new.title, new.id, null);
+        end if;
     end if;
     return null;
 end;
 $$;
 
 -- ---------------------------------------------------------------------------
--- 2. Account deletion requests
+-- 3. Account deletion requests
 -- ---------------------------------------------------------------------------
 -- Apple asks apps with accounts to let people ask for deletion in the app.
 -- The request arrives as a feedback note with its own source, so it shows on

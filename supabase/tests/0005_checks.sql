@@ -104,8 +104,11 @@ insert into feed_posts (author_profile_id, type, title, body)
 values (current_profile_id(), 'update', 'Main feed question', 'b');
 commit;
 do $$ begin
-    assert (select count(*) from push_outbox) = 1, 'only the cohort post pushes';
-    assert (select topic || '|' || title || '|' || body from push_outbox) = 'cohort_posts|Alice in Cohort 2|Anyone in Seattle next week?', 'cohort push text';
+    assert (select topic || '|' || title || '|' || body from push_outbox where topic = 'cohort_posts') = 'cohort_posts|Alice in Cohort 2|Anyone in Seattle next week?', 'cohort push text';
+    -- 0008: a main-feed post notifies everyone but its author.
+    assert (select string_agg(m.name || ':' || o.title || ':' || o.body, ',' order by m.name) from push_outbox o join member_profiles m on m.id = o.member_profile_id where o.topic = 'new_posts')
+        = 'Dana:Alice posted:Main feed question,Erin:Alice posted:Main feed question', 'new post pushes to everyone else (0008)';
+    assert (select count(*) from push_outbox) = 3, 'one cohort push, two new-post pushes';
 end $$;
 
 delete from push_outbox;
