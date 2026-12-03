@@ -24,6 +24,7 @@ A deactivated member (`is_active = false`) loses every permission immediately, e
 | feed_posts | Post to the main feed (`cohort_id` null) or their own cohort's private space; edit and delete their own. Admins can post announcements and delete anything. |
 | feed_replies | Reply to any post they can read; edit and delete their own. |
 | notification_preferences | One row per push type they turned off or on: replies, cohort_posts, announcements. No row means on. |
+| member_feedback | Send a note (body, source `menu` or `shake`, screen, app and OS version, device) as themselves while active; read only what they sent. Status (`new`, `seen`, `done`) is set by admins in the portal. |
 | avatars bucket | Upload to `avatars/<member_profile_id>/…` only. |
 
 ## Functions the app calls

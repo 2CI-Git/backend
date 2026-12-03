@@ -1,6 +1,6 @@
 import "server-only";
 import { listAuthUsers, type Admin } from "@/lib/admin";
-import type { AccessStatus, Cohort, Role } from "@/lib/types";
+import type { AccessStatus, Cohort, FeedbackStatus, Role } from "@/lib/types";
 
 export type RosterRow = {
   id: string;
@@ -211,4 +211,52 @@ export async function getPosts({ db }: Admin, limit = 50): Promise<PostRow[]> {
     .limit(limit);
   if (error) throw error;
   return (data ?? []) as unknown as PostRow[];
+}
+
+export type FeedbackRow = {
+  id: string;
+  body: string;
+  source: "menu" | "shake";
+  screen: string | null;
+  app_version: string | null;
+  os_version: string | null;
+  device: string | null;
+  status: FeedbackStatus;
+  created_at: string;
+  member: {
+    id: string;
+    name: string;
+    email: string;
+    avatar_url: string;
+    phone: { phone_number: string | null } | null;
+  } | null;
+};
+
+/**
+ * Feedback members sent from the app, newest first. Returns null when the
+ * table isn't there yet (migration 0004 not applied), so the page can say so
+ * instead of failing.
+ */
+export async function getFeedback({ db }: Admin, limit = 200): Promise<FeedbackRow[] | null> {
+  const { data, error } = await db
+    .from("member_feedback")
+    .select(
+      "id, body, source, screen, app_version, os_version, device, status, created_at, member:member_profiles(id, name, email, avatar_url, phone:member_phones(phone_number))",
+    )
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  if (error) {
+    if (error.code === "PGRST205" || error.code === "42P01") return null;
+    throw error;
+  }
+  return (data ?? []) as unknown as FeedbackRow[];
+}
+
+/** How many notes are still marked new, for the sidebar. 0 if anything fails. */
+export async function countNewFeedback({ db }: Admin): Promise<number> {
+  const { count, error } = await db
+    .from("member_feedback")
+    .select("id", { count: "exact", head: true })
+    .eq("status", "new");
+  return error ? 0 : (count ?? 0);
 }
