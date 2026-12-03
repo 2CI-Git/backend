@@ -42,3 +42,15 @@ export const MAX_GOALS = 3;
 
 /** A challenge shows in the member directory once this many share it. */
 export const DIRECTORY_THRESHOLD = 3;
+
+export const FEEDBACK_STATUSES = ["new", "seen", "done"] as const;
+
+export type FeedbackStatus = (typeof FEEDBACK_STATUSES)[number];
+
+export const FEEDBACK_STATUS_LABEL: Record<FeedbackStatus, string> = {
+  new: "New",
+  seen: "Seen",
+  done: "Done",
+};
+
+export type AnnouncementStatus = "draft" | "scheduled" | "sent";
