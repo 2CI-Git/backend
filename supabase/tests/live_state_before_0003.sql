@@ -10,7 +10,7 @@ alter table public.member_profiles
     add column state text not null default '',
     add column avatar_url text not null default '';
 alter table public.member_profiles add constraint member_profiles_email_unique unique (email);
-insert into storage.buckets values ('avatars','avatars',true,5242880,array['image/jpeg','image/png','image/heic','image/heif']);
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types) values ('avatars','avatars',true,5242880,array['image/jpeg','image/png','image/heic','image/heif']);
 -- The buggy live policy: foldername() of member_profiles.name.
 create policy "Members can upload their own avatar" on storage.objects for insert to authenticated
 with check (bucket_id = 'avatars' and exists (select 1 from public.member_profiles
