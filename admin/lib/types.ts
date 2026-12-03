@@ -54,3 +54,14 @@ export const FEEDBACK_STATUS_LABEL: Record<FeedbackStatus, string> = {
 };
 
 export type AnnouncementStatus = "draft" | "scheduled" | "sent";
+
+/** What the portal composer can publish. Labels match the app's. */
+export const POST_TYPES = ["announcement", "prompt", "update", "resource", "milestone"] as const;
+export type PostType = (typeof POST_TYPES)[number];
+export const POST_TYPE_LABEL: Record<PostType, string> = {
+  announcement: "Announcement",
+  prompt: "Prompt",
+  update: "Update",
+  resource: "Resource",
+  milestone: "Milestone",
+};

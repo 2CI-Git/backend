@@ -44,7 +44,7 @@ const ITEMS = [
   { href: "/members", label: "Members", icon: "members" },
   { href: "/cohorts", label: "Cohorts", icon: "cohorts" },
   { href: "/labels", label: "Challenges & goals", icon: "labels" },
-  { href: "/announcements", label: "Announcements", icon: "announcements" },
+  { href: "/announcements", label: "Compose", icon: "announcements" },
   { href: "/posts", label: "Posts", icon: "posts" },
   { href: "/feedback", label: "Feedback", icon: "feedback" },
 ];

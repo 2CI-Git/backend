@@ -5,11 +5,21 @@ import type { AnnouncementState } from "./actions";
 import type { Reach } from "@/lib/data";
 import type { Cohort } from "@/lib/types";
 import { initials, plural } from "@/lib/format";
+import { POST_TYPES, POST_TYPE_LABEL, type PostType } from "@/lib/types";
+
+const TYPE_HINT: Record<PostType, string> = {
+  announcement: "Network news. Notifies everyone who has announcements on.",
+  prompt: "A question for the network to answer.",
+  update: "What's happening with you or with 2CI.",
+  resource: "Something worth reading or using.",
+  milestone: "A win or a moment worth marking.",
+};
 
 export type AnnouncementValues = {
   title: string;
   body: string;
   cohort_id: string | null;
+  post_type: PostType;
   send_at: string; // datetime-local, Eastern
   scheduled: boolean;
 };
@@ -33,6 +43,8 @@ export function AnnouncementForm({
   const [title, setTitle] = useState(initial.title);
   const [body, setBody] = useState(initial.body);
   const [audience, setAudience] = useState(initial.cohort_id ?? "");
+  const [postType, setPostType] = useState<PostType>(initial.post_type);
+  const isAnnouncement = postType === "announcement";
   const [later, setLater] = useState(initial.scheduled);
   const [intent, setIntent] = useState<string>("");
   const confirm = useRef<HTMLDialogElement>(null);
@@ -79,6 +91,23 @@ export function AnnouncementForm({
     <div className="compose">
       <form ref={formRef} onSubmit={onSubmit} className="card card-pad compose-form" noValidate>
         <div className="field">
+          <label htmlFor="post_type">Type</label>
+          <select
+            className="select"
+            {...fieldProps("post_type")}
+            value={postType}
+            onChange={(e) => setPostType(e.target.value as PostType)}
+          >
+            {POST_TYPES.map((t) => (
+              <option key={t} value={t}>
+                {POST_TYPE_LABEL[t]}
+              </option>
+            ))}
+          </select>
+          {fieldNote("post_type", TYPE_HINT[postType])}
+        </div>
+
+        <div className="field">
           <label htmlFor="title">Headline</label>
           <input
             className="input"
@@ -89,7 +118,12 @@ export function AnnouncementForm({
             maxLength={120}
             autoComplete="off"
           />
-          {fieldNote("title", "The bold line on the lock screen and the post title in the feed.")}
+          {fieldNote(
+            "title",
+            isAnnouncement
+              ? "The bold line on the lock screen and the post title in the feed."
+              : "The post title in the feed, and the line under your name in the notification.",
+          )}
         </div>
 
         <div className="field">
@@ -103,7 +137,12 @@ export function AnnouncementForm({
             maxLength={4000}
             placeholder="What members should know, in your own words."
           />
-          {fieldNote("body", "The notification shows the first line or two. The whole message is in the feed.")}
+          {fieldNote(
+            "body",
+            isAnnouncement
+              ? "The notification shows the first line or two. The whole message is in the feed."
+              : "Shows in full in the feed.",
+          )}
         </div>
 
         <div className="field">
@@ -194,7 +233,14 @@ export function AnnouncementForm({
         </dialog>
       </form>
 
-      <Preview title={title} body={body} cohortLabel={cohort ? `Cohort ${cohort.number} only` : null} author={author} />
+      <Preview
+        title={title}
+        body={body}
+        cohortLabel={cohort ? `Cohort ${cohort.number} only` : null}
+        cohortNumber={cohort?.number ?? null}
+        postType={postType}
+        author={author}
+      />
     </div>
   );
 }
@@ -203,15 +249,23 @@ function Preview({
   title,
   body,
   cohortLabel,
+  cohortNumber,
+  postType,
   author,
 }: {
   title: string;
   body: string;
   cohortLabel: string | null;
+  cohortNumber: number | null;
+  postType: PostType;
   author: { name: string; avatarUrl: string | null };
 }) {
   const shownTitle = title.trim() || "Your headline";
   const shownBody = body.trim() || "Your message";
+  // Mirrors the database's push wording (0008).
+  const lockTitle =
+    postType === "announcement" ? shownTitle : cohortNumber ? `${author.name} in Cohort ${cohortNumber}` : `${author.name} posted`;
+  const lockBody = postType === "announcement" ? shownBody : shownTitle;
   return (
     <aside className="preview" aria-label="Preview">
       <p className="preview-label">On the lock screen</p>
@@ -220,10 +274,10 @@ function Preview({
           <img src="/apple-icon.png" alt="" width={38} height={38} />
           <div className="lock-text">
             <div className="lock-top">
-              <strong>{shownTitle}</strong>
+              <strong>{lockTitle}</strong>
               <span>now</span>
             </div>
-            <p>{shownBody}</p>
+            <p>{lockBody}</p>
           </div>
         </div>
       </div>
@@ -239,7 +293,7 @@ function Preview({
             <div className="app-sub">Just now{cohortLabel ? ` · ${cohortLabel}` : ""}</div>
           </div>
         </div>
-        <span className="app-chip">Announcement</span>
+        <span className="app-chip">{POST_TYPE_LABEL[postType]}</span>
         <h3>{shownTitle}</h3>
         <p>{shownBody}</p>
         <div className="app-foot">Reply</div>

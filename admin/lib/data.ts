@@ -1,6 +1,6 @@
 import "server-only";
 import { listAuthUsers, type Admin } from "@/lib/admin";
-import type { AccessStatus, AnnouncementStatus, Cohort, FeedbackStatus, Role } from "@/lib/types";
+import type { AccessStatus, AnnouncementStatus, Cohort, FeedbackStatus, PostType, Role } from "@/lib/types";
 
 export type RosterRow = {
   id: string;
@@ -217,6 +217,7 @@ export type AnnouncementRow = {
   title: string;
   body: string;
   cohort_id: string | null;
+  post_type: PostType;
   status: AnnouncementStatus;
   send_at: string | null;
   sent_at: string | null;
@@ -227,7 +228,7 @@ export type AnnouncementRow = {
 };
 
 const ANNOUNCEMENT_COLUMNS =
-  "id, title, body, cohort_id, status, send_at, sent_at, post_id, created_at, updated_at, cohort:cohorts(number, name, city)";
+  "id, title, body, cohort_id, post_type, status, send_at, sent_at, post_id, created_at, updated_at, cohort:cohorts(number, name, city)";
 
 /** All announcements, or null when the table isn't there yet (0005 not applied). */
 export async function getAnnouncements({ db }: Admin): Promise<AnnouncementRow[] | null> {
