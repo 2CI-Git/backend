@@ -67,8 +67,8 @@ begin
     assert (select status from announcements where id = a) = 'sent', 'marked sent';
     again := publish_announcement(a);
     assert again = post and (select count(*) from feed_posts) = 1, 'publishing twice is a no-op';
-    assert (select string_agg(m.name, ',' order by m.name) from push_outbox o join member_profiles m on m.id = o.member_profile_id where o.topic = 'announcements') = 'Alice,Erin',
-        'announcement pushes to active members with a phone, not the author';
+    assert (select string_agg(m.name, ',' order by m.name) from push_outbox o join member_profiles m on m.id = o.member_profile_id where o.topic = 'announcements') = 'Alice,Dana,Erin',
+        'announcement pushes to active members with a phone, the sender included (0007)';
     assert (select title from push_outbox limit 1) = 'Welcome to 2CI', 'push title';
 
     -- Alice switches announcements off.
@@ -77,7 +77,7 @@ begin
     insert into announcements (title, body, created_by, cohort_id) values ('Cohort 2 dinner', 'Thursday at 7.', dana_id, cohort2) returning id into a;
     post := publish_announcement(a);
     assert (select cohort_id from feed_posts where id = post) = cohort2, 'cohort announcement lands in the cohort space';
-    assert (select string_agg(m.name, ',') from push_outbox o join member_profiles m on m.id = o.member_profile_id) = 'Erin', 'cohort only, preference respected';
+    assert (select string_agg(m.name, ',' order by m.name) from push_outbox o join member_profiles m on m.id = o.member_profile_id) = 'Dana,Erin', 'cohort only plus the sender, preference respected';
     delete from notification_preferences;
 
     -- Scheduled: due ones go out on the next run; future ones wait.
