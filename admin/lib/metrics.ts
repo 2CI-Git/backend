@@ -291,13 +291,16 @@ export async function getMetrics({ db }: Admin, roster: RosterRow[], now = new D
   if (replies.error) throw replies.error;
   if (feedback.error && !MISSING.has(feedback.error.code)) throw feedback.error;
 
+  // Only people on the roster count, which leaves out the App Review sample
+  // network (migration 0008).
+  const onRoster = new Set(roster.map((r) => r.id));
   return computeMetrics({
     today,
     roster,
-    activity: tracking ? ((activity.data ?? []) as ActivityRow[]) : [],
-    posts: (posts.data ?? []) as PostRow[],
-    replies: (replies.data ?? []) as unknown as ReplyRow[],
-    feedback: (feedback.data ?? []) as FeedbackRow[],
+    activity: tracking ? ((activity.data ?? []) as ActivityRow[]).filter((a) => onRoster.has(a.member_profile_id)) : [],
+    posts: ((posts.data ?? []) as PostRow[]).filter((p) => onRoster.has(p.author_profile_id)),
+    replies: ((replies.data ?? []) as unknown as ReplyRow[]).filter((r) => onRoster.has(r.author_profile_id)),
+    feedback: ((feedback.data ?? []) as FeedbackRow[]).filter((f) => onRoster.has(f.member_profile_id)),
     tracking,
   });
 }

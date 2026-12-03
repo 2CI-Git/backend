@@ -5,6 +5,12 @@ import { FEEDBACK_STATUSES, FEEDBACK_STATUS_LABEL } from "@/lib/types";
 import { formatDate, timeAgo } from "@/lib/format";
 import { setFeedbackStatus } from "./actions";
 
+const SOURCE_LABEL: Record<string, string> = {
+  menu: "from the menu",
+  shake: "shook to report",
+  account_deletion: "asked to delete their account",
+};
+
 export type FeedbackView = "open" | "done" | "all";
 
 export function FeedbackList({ rows, view }: { rows: FeedbackRow[]; view: FeedbackView }) {
@@ -54,7 +60,7 @@ function FeedbackItem({ row }: { row: FeedbackRow }) {
               <span className="who-name">{name}</span>
             )}
             <span className="who-sub" title={formatDate(row.created_at, { hour: "numeric", minute: "2-digit" })}>
-              {timeAgo(row.created_at)} · {row.source === "shake" ? "shook to report" : "from the menu"}
+              {timeAgo(row.created_at)} · {SOURCE_LABEL[row.source] ?? "from the menu"}
             </span>
           </div>
         </div>

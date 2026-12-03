@@ -39,7 +39,8 @@ function accessFor(isActive: boolean, user: AuthUser | undefined): AccessStatus 
 
 export async function getRoster({ db }: Admin): Promise<RosterRow[]> {
   const [{ data, error }, users] = await Promise.all([
-    db.from("member_profiles").select(PROFILE_COLUMNS).order("name"),
+    // The App Review sample network (migration 0008) never shows in the portal.
+    db.from("member_profiles").select(PROFILE_COLUMNS).eq("is_sample", false).order("name"),
     listAuthUsers(db),
   ]);
   if (error) throw error;
@@ -71,6 +72,7 @@ export async function getMember({ db }: Admin, id: string): Promise<MemberDetail
     .from("member_profiles")
     .select(`${PROFILE_COLUMNS}, profile_headline, linkedin_url, onboarding_completed_at`)
     .eq("id", id)
+    .eq("is_sample", false)
     .maybeSingle();
   if (error) throw error;
   if (!p) return null;
@@ -99,6 +101,7 @@ export async function getCohorts({ db }: Admin): Promise<Cohort[]> {
   const { data, error } = await db
     .from("cohorts")
     .select("id, number, name, city, starts_on, ends_on, status")
+    .eq("is_sample", false)
     .order("number");
   if (error) throw error;
   return (data ?? []) as Cohort[];
@@ -109,9 +112,9 @@ export type PickOption = { id: string; name: string; sort_order: number; is_acti
 export async function getPickLists({ db }: Admin): Promise<{ challenges: PickOption[]; goals: PickOption[] }> {
   const [labels, labelPicks, goals, goalPicks] = await Promise.all([
     db.from("affinity_labels").select("id, name, sort_order, is_active").eq("family", "challenge").order("sort_order"),
-    db.from("member_affinity_labels").select("affinity_label_id, member:member_profiles!inner(is_active)"),
+    db.from("member_affinity_labels").select("affinity_label_id, member:member_profiles!inner(is_active, is_sample)").eq("member.is_sample", false),
     db.from("goals").select("id, name, sort_order, is_active").order("sort_order"),
-    db.from("member_goals").select("goal_id, member:member_profiles!inner(is_active)"),
+    db.from("member_goals").select("goal_id, member:member_profiles!inner(is_active, is_sample)").eq("member.is_sample", false),
   ]);
   for (const r of [labels, labelPicks, goals, goalPicks]) if (r.error) throw r.error;
 
@@ -149,8 +152,9 @@ export async function getPosts({ db }: Admin, limit = 50): Promise<PostRow[]> {
   const { data, error } = await db
     .from("feed_posts")
     .select(
-      "id, type, title, body, created_at, author:member_profiles(id, name, avatar_url), cohort:cohorts(number, name), replies:feed_replies(id, body, created_at, author:member_profiles(id, name))",
+      "id, type, title, body, created_at, author:member_profiles!inner(id, name, avatar_url, is_sample), cohort:cohorts(number, name), replies:feed_replies(id, body, created_at, author:member_profiles(id, name))",
     )
+    .eq("author.is_sample", false)
     .order("created_at", { ascending: false })
     .order("created_at", { referencedTable: "feed_replies", ascending: true })
     .limit(limit);
@@ -161,7 +165,7 @@ export async function getPosts({ db }: Admin, limit = 50): Promise<PostRow[]> {
 export type FeedbackRow = {
   id: string;
   body: string;
-  source: "menu" | "shake";
+  source: "menu" | "shake" | "account_deletion";
   screen: string | null;
   app_version: string | null;
   os_version: string | null;
@@ -186,8 +190,9 @@ export async function getFeedback({ db }: Admin, limit = 200): Promise<FeedbackR
   const { data, error } = await db
     .from("member_feedback")
     .select(
-      "id, body, source, screen, app_version, os_version, device, status, created_at, member:member_profiles(id, name, email, avatar_url, phone:member_phones(phone_number))",
+      "id, body, source, screen, app_version, os_version, device, status, created_at, member:member_profiles!inner(id, name, email, avatar_url, is_sample, phone:member_phones(phone_number))",
     )
+    .eq("member.is_sample", false)
     .order("created_at", { ascending: false })
     .limit(limit);
   if (error) {
@@ -201,8 +206,9 @@ export async function getFeedback({ db }: Admin, limit = 200): Promise<FeedbackR
 export async function countNewFeedback({ db }: Admin): Promise<number> {
   const { count, error } = await db
     .from("member_feedback")
-    .select("id", { count: "exact", head: true })
-    .eq("status", "new");
+    .select("id, member:member_profiles!inner(is_sample)", { count: "exact", head: true })
+    .eq("status", "new")
+    .eq("member.is_sample", false);
   return error ? 0 : (count ?? 0);
 }
 
@@ -243,7 +249,7 @@ export type Reach = { members: number; phones: number };
 
 export async function getAudienceReach({ db, profileId }: Admin): Promise<Record<string, Reach>> {
   const [{ data: members, error }, { data: tokens }] = await Promise.all([
-    db.from("member_profiles").select("id, cohort_id").eq("is_active", true).neq("id", profileId),
+    db.from("member_profiles").select("id, cohort_id").eq("is_active", true).eq("is_sample", false).neq("id", profileId),
     db.from("device_tokens").select("member_profile_id"),
   ]);
   if (error) throw error;

@@ -61,7 +61,7 @@ export async function saveAnnouncement(id: string | null, _: AnnouncementState, 
     if (existing.status === "sent") return { error: "This one has already gone out." };
   }
 
-  const { data: cohorts } = await db.from("cohorts").select("id");
+  const { data: cohorts } = await db.from("cohorts").select("id").eq("is_sample", false);
   const parsed = await read(form, intent, new Set((cohorts ?? []).map((c) => c.id as string)));
   if ("fieldErrors" in parsed) return { error: "Check the highlighted fields.", fieldErrors: parsed.fieldErrors };
 

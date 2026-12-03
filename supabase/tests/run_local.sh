@@ -5,7 +5,7 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 db=twoci_migration_test
 psql -q -U postgres -c "drop database if exists $db" -c "create database $db"
-run() { psql -q -v ON_ERROR_STOP=1 -U postgres -d "$db" -f "$1"; }
+run() { psql -q -v ON_ERROR_STOP=1 -v dir="$here" -U postgres -d "$db" -f "$1"; }
 run "$here/supabase_stub.sql"
 run "$here/../migrations/0001_initial_schema.sql"
 run "$here/../migrations/0002_rls_hardening.sql"

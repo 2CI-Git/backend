@@ -50,7 +50,7 @@ async function readProfile(form: FormData): Promise<ProfileInput | { fieldErrors
   if (!ROLES.includes(role)) fieldErrors.role = "Pick a role.";
   if (cohortId) {
     const { data } = UUID.test(cohortId)
-      ? await db.from("cohorts").select("id").eq("id", cohortId).maybeSingle()
+      ? await db.from("cohorts").select("id").eq("id", cohortId).eq("is_sample", false).maybeSingle()
       : { data: null };
     if (!data) fieldErrors.cohort_id = "That cohort no longer exists.";
   }
