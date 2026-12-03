@@ -5,7 +5,8 @@ import type { RosterRow } from "@/lib/data";
  * The Overview page's metrics, per Mark's spec (3 Dec 2026):
  * https://claude.ai/artifact/Pz6q1usd7F4bwuRKYhpYt9
  *
- * Active = at least one real visit (migration 0006). Headline numbers leave
+ * Active = at least one real visit (migration 0006). Headline numbers count
+ * only members who have been invited or joined (Mark, 3 Dec), and leave
  * admins out; action counts include everyone. Days are New York calendar
  * days; trend weeks run Monday to Sunday.
  */
@@ -118,8 +119,9 @@ export function computeMetrics(input: {
   const { today, roster, activity, posts, replies, feedback, tracking } = input;
   const thisMonday = mondayOf(today);
 
-  // Headline numbers: active accounts, admins left out.
-  const counted = roster.filter((r) => r.is_active && r.role !== "admin");
+  // Headline numbers count only members who can use the app: invited or
+  // joined, not deactivated or still waiting on an invite. Admins left out.
+  const counted = roster.filter((r) => (r.access === "invited" || r.access === "joined") && r.role !== "admin");
   const countedIds = new Set(counted.map((r) => r.id));
   const person = (r: RosterRow): Person => ({ id: r.id, name: r.name, avatar_url: r.avatar_url });
 
