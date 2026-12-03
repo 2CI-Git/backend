@@ -1,6 +1,7 @@
 "use server";
 
 import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { prepareAdminSignIn } from "@/lib/admin";
 import { sessionClient } from "@/lib/supabase/session";
 
@@ -38,4 +39,21 @@ export async function sendSignInLink(_: LoginState, form: FormData): Promise<Log
     };
   }
   return sent;
+}
+
+/**
+ * Starts "Sign in with Google". Supabase only lets in a Google account whose
+ * email already has a login (new sign-ups are off), and requireAdmin() then
+ * checks that login belongs to an active admin, so this is admin-only too.
+ */
+export async function signInWithGoogle() {
+  const h = await headers();
+  const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("x-forwarded-host") ?? h.get("host")}`;
+  const supabase = await sessionClient();
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo: `${origin}/auth/callback`, queryParams: { prompt: "select_account" } },
+  });
+  if (error || !data.url) redirect("/login?reason=google-failed");
+  redirect(data.url);
 }

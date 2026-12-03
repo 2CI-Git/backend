@@ -6,6 +6,8 @@ export const metadata: Metadata = { title: "Sign in" };
 const NOTICES: Record<string, string> = {
   "not-admin": "This portal is for 2CI admins. If you should have access, ask a 2CI admin to set your role.",
   "link-expired": "That sign-in link has expired or was already used. Request a new one below.",
+  "google-denied": "That Google account isn't a 2CI admin. Pick the Google account for your admin email, or get a link by email.",
+  "google-failed": "Google sign-in didn't start. Try again, or get a link by email.",
 };
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
