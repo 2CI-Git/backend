@@ -1,8 +1,8 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-// /api/push/ is called by the database, which proves itself with a shared secret.
-const PUBLIC_PATHS = ["/login", "/auth/", "/api/push/"];
+// /api/push/ and /api/calendly/ are called by the database, which proves itself with a shared secret.
+const PUBLIC_PATHS = ["/login", "/auth/", "/api/push/", "/api/calendly/"];
 
 /**
  * Refreshes the Supabase session cookie on every request and sends anyone
