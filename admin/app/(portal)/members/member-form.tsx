@@ -13,7 +13,7 @@ export type MemberFormValues = {
   name: string;
   email: string;
   role: Role;
-  cohort_id: string | null;
+  cohortIds: string[];
   title: string;
   company: string;
   city: string;
@@ -31,7 +31,7 @@ const EMPTY: MemberFormValues = {
   name: "",
   email: "",
   role: "member",
-  cohort_id: null,
+  cohortIds: [],
   title: "",
   company: "",
   city: "",
@@ -97,30 +97,6 @@ export function MemberForm({
         </div>
 
         <div className="field">
-          <label htmlFor="role">Role</label>
-          <select className="select" {...fieldProps("role")} defaultValue={initial.role}>
-            {ROLES.map((r) => (
-              <option key={r} value={r}>
-                {ROLE_LABEL[r]}
-              </option>
-            ))}
-          </select>
-          {fieldError("role") ?? <p className="hint">Admins can sign in to this portal.</p>}
-        </div>
-        <div className="field">
-          <label htmlFor="cohort_id">Cohort</label>
-          <select className="select" {...fieldProps("cohort_id")} defaultValue={initial.cohort_id ?? ""}>
-            <option value="">No cohort</option>
-            {cohorts.map((c) => (
-              <option key={c.id} value={c.id}>
-                Cohort {c.number} · {c.name}
-              </option>
-            ))}
-          </select>
-          {fieldError("cohort_id")}
-        </div>
-
-        <div className="field">
           <label htmlFor="title">Title</label>
           <input className="input" {...fieldProps("title")} defaultValue={initial.title} placeholder="VP Operations" />
         </div>
@@ -138,6 +114,40 @@ export function MemberForm({
             placeholder="One line on what they're working on"
           />
         </div>
+
+        <h2 className="form-section span-2">Membership</h2>
+        <div className="field">
+          <label htmlFor="role">Role</label>
+          <select className="select" {...fieldProps("role")} defaultValue={initial.role}>
+            {ROLES.map((r) => (
+              <option key={r} value={r}>
+                {ROLE_LABEL[r]}
+              </option>
+            ))}
+          </select>
+          {fieldError("role") ?? <p className="hint">Admins can sign in to this portal.</p>}
+        </div>
+        <div className="field hide-sm" aria-hidden="true" />
+
+        <fieldset className="field span-2" style={{ border: 0, padding: 0, margin: 0 }}>
+          <legend className="label" style={{ marginBottom: 4 }}>
+            Cohorts
+          </legend>
+          <p className="hint" style={{ marginBottom: 10 }}>
+            Pick every cohort they&rsquo;re part of. They get each one&rsquo;s private space, calls, and events.
+          </p>
+          <div className="checks">
+            {cohorts.map((c) => (
+              <label key={c.id} className="check">
+                <input type="checkbox" name="cohorts" value={c.id} defaultChecked={initial.cohortIds.includes(c.id)} />
+                <span>
+                  {c.emoji ? `${c.emoji} ` : ""}Cohort {c.number} · {c.name}
+                </span>
+              </label>
+            ))}
+          </div>
+          {fieldError("cohorts")}
+        </fieldset>
 
         <h2 className="form-section span-2">Location and contact</h2>
         <div className="field">
