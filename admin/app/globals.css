@@ -2540,3 +2540,355 @@ dialog.confirm[open] {
 .actions-table th.nowrap {
   white-space: nowrap;
 }
+
+/* ---------- Date and time pickers ---------- */
+
+.picker {
+  position: relative;
+  min-width: 0;
+}
+
+.picker-trigger {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  color: var(--navy);
+  cursor: pointer;
+}
+
+.picker-trigger.is-empty span {
+  color: rgba(24, 35, 63, 0.4);
+}
+
+.picker-trigger[aria-expanded="true"] {
+  border-color: var(--maroon);
+  box-shadow: 0 0 0 3px var(--maroon-tint);
+}
+
+.picker-icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--maroon);
+}
+
+.picker-time {
+  position: relative;
+}
+
+.picker-time .picker-icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.picker-time-input {
+  padding-left: 42px;
+}
+
+.input[aria-invalid="true"] {
+  border-color: var(--maroon);
+}
+
+.picker-pop {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 6px);
+  left: 0;
+  background: var(--white);
+  border: 1px solid var(--navy-12);
+  border-radius: var(--radius);
+  box-shadow: 0 12px 32px rgba(24, 35, 63, 0.14), 0 2px 6px rgba(24, 35, 63, 0.06);
+  animation: picker-in 160ms var(--ease);
+  transform-origin: top left;
+}
+
+@keyframes picker-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .picker-pop {
+    animation: none;
+  }
+}
+
+.calendar {
+  width: 308px;
+  max-width: max(100%, 290px);
+  padding: 14px 14px 10px;
+}
+
+.calendar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.calendar-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.calendar-title span {
+  font-weight: 500;
+  color: var(--navy-55);
+}
+
+.calendar-nav {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--navy);
+  cursor: pointer;
+  transition: background 140ms var(--ease);
+}
+
+.calendar-nav:hover {
+  background: var(--navy-06);
+}
+
+.calendar-nav:focus-visible,
+.calendar-day:focus-visible,
+.calendar-link:focus-visible {
+  outline: 2px solid var(--maroon);
+  outline-offset: 1px;
+}
+
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+
+.calendar-dow {
+  padding: 4px 0 6px;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--navy-55);
+}
+
+.calendar-day {
+  aspect-ratio: 1;
+  min-height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--navy);
+  cursor: pointer;
+  transition: background 120ms var(--ease), color 120ms var(--ease);
+}
+
+.calendar-day:hover:not(:disabled):not(.is-selected) {
+  background: var(--maroon-tint);
+}
+
+.calendar-day.is-today:not(.is-selected) {
+  box-shadow: inset 0 0 0 1.5px var(--maroon);
+  font-weight: 700;
+}
+
+.calendar-day.is-selected {
+  background: var(--maroon);
+  color: var(--white);
+  font-weight: 700;
+}
+
+.calendar-day:disabled {
+  color: rgba(24, 35, 63, 0.22);
+  cursor: default;
+}
+
+.calendar-foot {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--navy-06);
+}
+
+.calendar-link {
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--maroon);
+  cursor: pointer;
+}
+
+.calendar-link:hover:not(:disabled) {
+  background: var(--maroon-tint);
+}
+
+.calendar-link.is-quiet {
+  color: var(--navy-55);
+}
+
+.calendar-link:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.time-list {
+  width: 232px;
+  max-width: 100%;
+  max-height: 264px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  overscroll-behavior: contain;
+}
+
+.time-option {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--navy);
+  cursor: pointer;
+}
+
+.time-option small {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--navy-55);
+}
+
+.time-option.is-active {
+  background: var(--navy-06);
+}
+
+.time-option.is-selected {
+  background: var(--maroon-tint);
+  color: var(--maroon);
+  font-weight: 700;
+}
+
+.picker-pair {
+  display: grid;
+  max-width: 480px;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 8px;
+}
+
+.inline-fields > .picker-grow {
+  flex: 1 1 0;
+}
+
+@media (max-width: 480px) {
+  .picker-pair {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- Confirm an extra email ---------- */
+
+.confirm-lede {
+  margin: 14px 0 0;
+  font-size: 17px;
+  line-height: 1.6;
+  color: var(--navy-70);
+}
+
+.confirm-lede strong {
+  color: var(--navy);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.confirm-card .hint {
+  margin-top: 20px;
+}
+
+/* ---------- Other emails (member page) ---------- */
+
+.extra-email-list {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+}
+
+.extra-email-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--navy-06);
+}
+
+.extra-email-list li:first-child {
+  padding-top: 0;
+}
+
+.extra-email-address {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+  color: var(--navy);
+}
+
+.extra-email-empty {
+  margin: 0 0 14px;
+}
+
+.extra-email-add {
+  display: flex;
+  gap: 8px;
+  max-width: 520px;
+}
+
+.extra-email-add .input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.extra-email-add .btn {
+  flex: none;
+}
+
+@media (max-width: 480px) {
+  .extra-email-list li {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+
+  .extra-email-address {
+    flex-basis: 100%;
+  }
+
+  .extra-email-add {
+    flex-direction: column;
+  }
+}

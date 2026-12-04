@@ -73,3 +73,9 @@ Monthly cohort calls: `event_series` holds one active pattern per cohort (which 
 1:1s with Mark: `app_settings` holds the Calendly booking link (members can read it), the nudge interval in days (`one_on_one_nudge_days`, default 90, 0 turns it off), and `one_on_one_nudge_since`. The portal's `/api/calendly/sync` (pg_cron `2ci-calendly-sync`, every 15 minutes, needs `CALENDLY_TOKEN` in Vercel) copies Mark's coaching sessions into `one_on_ones`, matched to members by invitee email; members read only their own. `queue_one_on_one_nudges()` (pg_cron `2ci-one-on-one-nudges`, daily) sends "Time for a catch-up?" (topic `one_on_ones`, carrying the booking link as `url`) to members with no 1:1 in the interval, at most once per interval. Admins, sample members, and members with no phone registered are never nudged.
 
 The App Review seed adds three sample events with RSVPs.
+
+## Extra emails (0012)
+
+`member_emails` holds up to 3 more addresses per member. The app's `add_my_email(email)` adds one (or re-sends the link for one still waiting, at most once a minute) and kicks the portal's `/api/emails/confirmations`, which emails a one-time link from hello@the2ci.com through Resend (`RESEND_API_KEY` in Vercel) and keeps only the token's sha256. The link opens `admin.the2ci.com/confirm-email`, where the member taps Confirm (opening the page alone changes nothing, since mail scanners open links). Links last 7 days. A pg_cron job, `2ci-email-confirmations`, retries every 10 minutes. Admins add extras on the member's portal page, confirmed at once.
+
+Everyone sees confirmed extras; a member also sees their own pending ones and can delete their own. No address can be anyone's main email or another member's extra. Extras never sign anyone in. The Calendly sync matches bookings on confirmed extras as well as main emails.

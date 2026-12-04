@@ -9,6 +9,7 @@ import { formatDate, timeAgo } from "@/lib/format";
 import { MemberForm } from "../member-form";
 import { updateMember } from "../actions";
 import { MemberActions } from "./member-actions";
+import { ExtraEmails, type ExtraEmail } from "./extra-emails";
 
 export const metadata: Metadata = { title: "Member" };
 
@@ -18,10 +19,11 @@ export default async function MemberPage({ params, searchParams }: PageProps<"/m
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
 
   const admin = await requireAdmin();
-  const [member, cohorts, picks] = await Promise.all([
+  const [member, cohorts, picks, extras] = await Promise.all([
     getMember(admin, id),
     getCohorts(admin),
     getPickLists(admin),
+    admin.db.from("member_emails").select("id, email, confirmed_at").eq("member_profile_id", id).order("created_at"),
   ]);
   if (!member) notFound();
 
@@ -75,6 +77,8 @@ export default async function MemberPage({ params, searchParams }: PageProps<"/m
         submitLabel="Save changes"
         savedNotice={saved ? "Added to the roster." : undefined}
       />
+
+      {!extras.error && <ExtraEmails memberId={member.id} emails={(extras.data ?? []) as ExtraEmail[]} />}
 
       {member.onboarding_completed_at && (
         <p className="muted small" style={{ marginTop: 16 }}>

@@ -5,6 +5,7 @@ import type { AnnouncementState } from "./actions";
 import type { Reach } from "@/lib/data";
 import type { Cohort } from "@/lib/types";
 import { initials, plural } from "@/lib/format";
+import { DateTimeField } from "@/components/date-picker";
 import { POST_TYPES, POST_TYPE_LABEL, type PostType } from "@/lib/types";
 
 const TYPE_HINT: Record<PostType, string> = {
@@ -185,7 +186,12 @@ export function AnnouncementForm({
             <label htmlFor="send_at" className="sr-only">
               Send at
             </label>
-            <input className="input" type="datetime-local" {...fieldProps("send_at")} defaultValue={initial.send_at} />
+            <DateTimeField
+              id="send_at"
+              name="send_at"
+              defaultValue={initial.send_at}
+              invalid={{ "aria-invalid": fieldProps("send_at")["aria-invalid"], "aria-describedby": fieldProps("send_at")["aria-describedby"] }}
+            />
             {fieldNote("send_at", "Eastern time. It goes out within a minute of then.")}
           </div>
         </fieldset>

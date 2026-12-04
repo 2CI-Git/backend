@@ -51,9 +51,11 @@ export function calendlyToken(): string | null {
 }
 
 export async function syncOneOnOnes(db: SupabaseClient, token: string): Promise<SyncSummary> {
-  const [{ data: settings, error: settingsError }, { data: members, error: membersError }] = await Promise.all([
+  const [{ data: settings, error: settingsError }, { data: members, error: membersError }, extras] = await Promise.all([
     db.from("app_settings").select("key, value").in("key", ["one_on_one_booking_url", "one_on_one_nudge_days"]),
     db.from("member_profiles").select("id, email").eq("is_active", true).eq("is_sample", false),
+    // Confirmed extra emails (0012) match too. Empty if 0012 isn't applied yet.
+    db.from("member_emails").select("email, member_profile_id").not("confirmed_at", "is", null),
   ]);
   if (settingsError) throw settingsError;
   if (membersError) throw membersError;
@@ -77,6 +79,10 @@ export async function syncOneOnOnes(db: SupabaseClient, token: string): Promise<
   ).filter((e) => e.event_type === type.uri);
 
   const byEmail = new Map((members ?? []).filter((m) => m.email).map((m) => [String(m.email).toLowerCase(), m.id as string]));
+  const active = new Set(byEmail.values());
+  for (const extra of extras.data ?? []) {
+    if (active.has(extra.member_profile_id)) byEmail.set(String(extra.email).toLowerCase(), extra.member_profile_id as string);
+  }
   const rows: Record<string, unknown>[] = [];
   let unmatched = 0;
   for (const event of events) {
