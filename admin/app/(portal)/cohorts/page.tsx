@@ -36,7 +36,10 @@ export default async function CohortsPage() {
                 {c.number}
               </span>
               <span style={{ minWidth: 0 }}>
-                <span className="row-title">{c.name}</span>
+                <span className="row-title">
+                  {c.emoji && <span className="cohort-emoji">{c.emoji}</span>}
+                  {c.name}
+                </span>
                 <span className="row-sub" style={{ display: "block" }}>
                   {formatRange(c.starts_on, c.ends_on)} ·{" "}
                   <Link href={`/members?cohort=${c.id}`} style={{ textUnderlineOffset: 3 }}>

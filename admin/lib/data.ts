@@ -100,7 +100,7 @@ export async function getMember({ db }: Admin, id: string): Promise<MemberDetail
 export async function getCohorts({ db }: Admin): Promise<Cohort[]> {
   const { data, error } = await db
     .from("cohorts")
-    .select("id, number, name, city, starts_on, ends_on, status")
+    .select("id, number, name, city, starts_on, ends_on, status, emoji")
     .eq("is_sample", false)
     .order("number");
   if (error) throw error;

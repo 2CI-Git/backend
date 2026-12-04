@@ -6,6 +6,10 @@
 -- announcements on; any other post in the main feed notifies members with
 -- "New posts" on; a cohort post notifies the cohort. Existing rows stay
 -- announcements.
+--
+-- Also: each cohort can carry one emoji, set in the portal and shown beside
+-- the cohort in the app (it replaces the cactus the app hardcoded for
+-- Scottsdale). Blank means no emoji. Cohort 2 keeps its cactus.
 
 alter table public.announcements
     add column post_type public.feed_post_type not null default 'announcement';
@@ -38,3 +42,9 @@ begin
     return new_post;
 end;
 $$;
+
+alter table public.cohorts
+    add column emoji text not null default ''
+    constraint cohorts_emoji_short check (char_length(emoji) <= 16);
+
+update public.cohorts set emoji = '🌵' where number = 2 and not is_sample;

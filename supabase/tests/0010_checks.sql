@@ -20,3 +20,16 @@ begin
     assert (select type::text from feed_posts where id = post) = 'announcement', 'default stays announcement';
     delete from push_outbox;
 end $$;
+
+do $$
+begin
+    assert (select emoji from cohorts where number = 1 limit 1) = '', 'cohorts start with no emoji';
+    update cohorts set emoji = '🎸' where number = 1;
+    assert (select emoji from cohorts where number = 1 limit 1) = '🎸', 'emoji saves';
+    begin
+        update cohorts set emoji = repeat('x', 17) where number = 1;
+        raise exception 'long emoji should fail';
+    exception when check_violation then null;
+    end;
+    update cohorts set emoji = '' where number = 1;
+end $$;

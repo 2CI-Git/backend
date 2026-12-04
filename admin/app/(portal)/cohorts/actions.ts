@@ -8,6 +8,15 @@ export type CohortState = { ok?: string; error?: string };
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
+/** Blank, or exactly one emoji (flags and skin tones count as one). */
+function readEmoji(raw: string): string | null {
+  const value = raw.trim();
+  if (!value) return "";
+  const parts = [...new Intl.Segmenter("en", { granularity: "grapheme" }).segment(value)];
+  if (parts.length !== 1 || value.length > 16) return null;
+  return /\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(value) ? value : null;
+}
+
 function read(form: FormData) {
   const number = Number(form.get("number"));
   const name = String(form.get("name") ?? "").trim().slice(0, 80);
@@ -15,6 +24,7 @@ function read(form: FormData) {
   const starts_on = String(form.get("starts_on") ?? "") || null;
   const ends_on = String(form.get("ends_on") ?? "") || null;
   const status = String(form.get("status") ?? "") as CohortStatus;
+  const emoji = readEmoji(String(form.get("emoji") ?? ""));
 
   if (!Number.isInteger(number) || number < 1 || number > 999) return { error: "Cohort number must be a whole number, 1 or more." };
   if (!name) return { error: "Give the cohort a name, like “Charlotte Feb 2027”." };
@@ -22,7 +32,8 @@ function read(form: FormData) {
   if (starts_on && ends_on && ends_on < starts_on) return { error: "The last day can't be before the first day." };
   if (ends_on && !starts_on) return { error: "Add a first day too, or clear the last day." };
   if (!COHORT_STATUSES.includes(status)) return { error: "Pick a status." };
-  return { values: { number, name, city, starts_on, ends_on, status } };
+  if (emoji === null) return { error: "Emoji takes a single emoji, like 🌵, or leave it blank." };
+  return { values: { number, name, city, starts_on, ends_on, status, emoji } };
 }
 
 function friendly(error: { code?: string; message?: string }) {

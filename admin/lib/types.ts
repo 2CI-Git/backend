@@ -34,6 +34,8 @@ export type Cohort = {
   starts_on: string | null;
   ends_on: string | null;
   status: CohortStatus;
+  /** One emoji shown beside the cohort in the app, or blank. */
+  emoji: string;
 };
 
 /** Pick limits enforced by the database trigger (migration 0003). */
