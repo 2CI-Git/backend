@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 // /api/push/ and /api/calendly/ are called by the database, which proves itself with a shared secret.
-const PUBLIC_PATHS = ["/login", "/auth/", "/api/push/", "/api/calendly/", "/api/emails/", "/confirm-email", "/r/"];
+const PUBLIC_PATHS = ["/login", "/auth/", "/api/push/", "/api/calendly/", "/api/emails/", "/confirm-email", "/r/", "/api/linkedin/"];
 const REFERRAL_HOME = "https://the2ci.com/";
 
 /**
