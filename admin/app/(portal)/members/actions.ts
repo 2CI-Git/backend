@@ -19,7 +19,6 @@ type ProfileInput = {
     name: string;
     email: string;
     role: Role;
-    cohort_id: string | null;
     title: string;
     company: string;
     city: string;
@@ -27,6 +26,7 @@ type ProfileInput = {
     profile_headline: string;
     linkedin_url: string;
   };
+  cohortIds: string[];
   phone: string;
   hidePhone: boolean;
   challengeIds: string[];
@@ -42,17 +42,15 @@ async function readProfile(form: FormData): Promise<ProfileInput | { fieldErrors
   const name = text(form, "name", 120);
   const email = text(form, "email", 254).toLowerCase();
   const role = text(form, "role") as Role;
-  const cohortId = text(form, "cohort_id") || null;
+  const cohortIds = [...new Set(form.getAll("cohorts").map(String).filter((v) => UUID.test(v)))];
   let linkedin = text(form, "linkedin_url", 300);
 
   if (!name) fieldErrors.name = "Add a name.";
   if (!EMAIL.test(email)) fieldErrors.email = "Enter a valid email address.";
   if (!ROLES.includes(role)) fieldErrors.role = "Pick a role.";
-  if (cohortId) {
-    const { data } = UUID.test(cohortId)
-      ? await db.from("cohorts").select("id").eq("id", cohortId).eq("is_sample", false).maybeSingle()
-      : { data: null };
-    if (!data) fieldErrors.cohort_id = "That cohort no longer exists.";
+  if (cohortIds.length) {
+    const { data } = await db.from("cohorts").select("id").in("id", cohortIds).eq("is_sample", false);
+    if ((data ?? []).length !== cohortIds.length) fieldErrors.cohorts = "One of those cohorts no longer exists.";
   }
   if (linkedin) {
     if (!/^https?:\/\//i.test(linkedin)) linkedin = `https://${linkedin}`;
@@ -76,7 +74,6 @@ async function readProfile(form: FormData): Promise<ProfileInput | { fieldErrors
       name,
       email,
       role,
-      cohort_id: cohortId,
       title: text(form, "title", 120),
       company: text(form, "company", 120),
       city: text(form, "city", 80),
@@ -84,6 +81,7 @@ async function readProfile(form: FormData): Promise<ProfileInput | { fieldErrors
       profile_headline: text(form, "profile_headline", 200),
       linkedin_url: linkedin,
     },
+    cohortIds,
     phone: text(form, "phone", 40),
     hidePhone: form.get("hide_phone") === "on",
     challengeIds,
@@ -93,6 +91,10 @@ async function readProfile(form: FormData): Promise<ProfileInput | { fieldErrors
 
 async function replacePicks(profileId: string, input: ProfileInput) {
   const { db } = await requireAdmin();
+  // Cohorts first: set_member_cohorts (migration 0014) also keeps cohort_id on the first one.
+  const cohorts = await db.rpc("set_member_cohorts", { p_profile: profileId, p_cohorts: input.cohortIds });
+  if (cohorts.error) throw cohorts.error;
+
   // Remove first, then add, so the pick-limit trigger never sees old + new.
   const del = await Promise.all([
     db.from("member_affinity_labels").delete().eq("member_profile_id", profileId),
@@ -137,7 +139,7 @@ export async function createMember(_: FormState, form: FormData): Promise<FormSt
   try {
     await replacePicks(data.id, input);
   } catch {
-    return { error: "Saved the profile, but not the picks or phone. Open it and save again." };
+    return { error: "Saved the profile, but not the cohorts, picks, or phone. Open it and save again." };
   }
 
   revalidatePath("/members");
@@ -190,7 +192,7 @@ export async function updateMember(id: string, _: FormState, form: FormData): Pr
   try {
     await replacePicks(id, input);
   } catch {
-    return { error: "Saved the profile, but not the picks or phone. Try saving again." };
+    return { error: "Saved the profile, but not the cohorts, picks, or phone. Try saving again." };
   }
 
   revalidatePath("/members");

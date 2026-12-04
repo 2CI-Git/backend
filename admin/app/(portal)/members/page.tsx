@@ -22,7 +22,7 @@ export default async function MembersPage({ searchParams }: PageProps<"/members"
   const [roster, cohorts] = await Promise.all([getRoster(admin), getCohorts(admin)]);
 
   const matchesOthers = (r: (typeof roster)[number]) =>
-    (!cohort || r.cohort_id === cohort) &&
+    (!cohort || r.cohortIds.includes(cohort)) &&
     (!role || r.role === role) &&
     (!q || [r.name, r.email, r.company, r.title, r.city].some((v) => v?.toLowerCase().includes(q)));
 
@@ -128,7 +128,9 @@ export default async function MembersPage({ searchParams }: PageProps<"/members"
                         </div>
                       </div>
                     </td>
-                    <td className="hide-sm num">{r.cohort ? r.cohort.number : <span className="muted">None</span>}</td>
+                    <td className="hide-sm num">
+                      {r.cohorts.length ? r.cohorts.map((c) => c.number).join(", ") : <span className="muted">None</span>}
+                    </td>
                     <td className="hide-sm">
                       <span className={`badge badge-${r.role}`}>{ROLE_LABEL[r.role]}</span>
                     </td>

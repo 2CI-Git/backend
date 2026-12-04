@@ -85,3 +85,7 @@ Everyone sees confirmed extras; a member also sees their own pending ones and ca
 Each member gets a personal link, `go.the2ci.com/<slug>`, made from their first name the first time they open "Refer a friend" in the app (`my_referral_slug()`). A taken name gets the last initial ("amber-k"), then a number. The portal answers the go.the2ci.com host: `proxy.ts` rewrites `go.the2ci.com/<slug>` to `/r/<slug>`, which records a `clicked` event (skipping link-preview bots and prefetches) and redirects to the2ci.com with `utm_source=2ci-member&utm_medium=referral`. An unknown slug still lands on the2ci.com.
 
 The app calls `record_referral_share(channel)` after a member sends a text, an email, or opens the share sheet (`messages`, `email`, `share_sheet`). Sample members' shares aren't counted. Members read only their own link and never read `referral_events`; the portal's Referrals page reads everything with the secret key. Friends' details are never stored.
+
+## More than one cohort (0014)
+
+`member_cohorts` lists every cohort a member is in; a Council member can be in several. They're a full member of each: its private space (feed_posts policies use `in_my_cohort()`), its pushes, and its events and monthly calls (`event_is_for`). `member_profiles.cohort_id` stays as their lowest-numbered cohort so older app builds keep working. The portal saves cohorts with `set_member_cohorts(profile, cohorts[])`, which also sets `cohort_id`; changing `cohort_id` directly moves the member out of the old cohort and into the new one.

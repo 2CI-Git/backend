@@ -18,13 +18,27 @@ export type RosterRow = {
   cohort_id: string | null;
   last_active_at: string | null;
   cohort: Pick<Cohort, "id" | "number" | "name"> | null;
+  /** Every cohort they're in, lowest number first (migration 0014). */
+  cohorts: Pick<Cohort, "id" | "number" | "name">[];
+  cohortIds: string[];
   access: AccessStatus;
   invitedAt: string | null;
   lastSignInAt: string | null;
 };
 
 const PROFILE_COLUMNS =
-  "id, name, email, role, title, company, city, state, area, avatar_url, is_active, user_id, cohort_id, last_active_at, cohort:cohorts(id, number, name)";
+  "id, name, email, role, title, company, city, state, area, avatar_url, is_active, user_id, cohort_id, last_active_at, cohort:cohorts(id, number, name), member_cohorts(cohort:cohorts(id, number, name))";
+
+type CohortRef = Pick<Cohort, "id" | "number" | "name">;
+
+/** Flattens the member_cohorts embed into a sorted list. */
+function cohortsOf(p: unknown): { cohorts: CohortRef[]; cohortIds: string[] } {
+  const rows = ((p as { member_cohorts?: { cohort: CohortRef | null }[] }).member_cohorts ?? [])
+    .map((r) => r.cohort)
+    .filter((c): c is CohortRef => !!c)
+    .sort((a, b) => a.number - b.number);
+  return { cohorts: rows, cohortIds: rows.map((c) => c.id) };
+}
 
 type AuthUser = Awaited<ReturnType<typeof listAuthUsers>>[number];
 
@@ -49,7 +63,8 @@ export async function getRoster({ db }: Admin): Promise<RosterRow[]> {
   return (data ?? []).map((p) => {
     const user = p.user_id ? byId.get(p.user_id) : undefined;
     return {
-      ...(p as unknown as Omit<RosterRow, "access" | "invitedAt" | "lastSignInAt">),
+      ...(p as unknown as Omit<RosterRow, "access" | "invitedAt" | "lastSignInAt" | "cohorts" | "cohortIds">),
+      ...cohortsOf(p),
       access: accessFor(p.is_active, user),
       invitedAt: user?.invited_at ?? user?.created_at ?? null,
       lastSignInAt: user?.last_sign_in_at ?? null,
@@ -87,6 +102,7 @@ export async function getMember({ db }: Admin, id: string): Promise<MemberDetail
   const authUser = user?.data.user ?? undefined;
   return {
     ...(p as unknown as MemberDetail),
+    ...cohortsOf(p),
     access: accessFor(p.is_active, authUser),
     invitedAt: authUser?.invited_at ?? authUser?.created_at ?? null,
     lastSignInAt: authUser?.last_sign_in_at ?? null,
@@ -250,7 +266,7 @@ export type Reach = { members: number; phones: number };
 
 export async function getAudienceReach({ db, profileId }: Admin): Promise<Record<string, Reach>> {
   const [{ data: members, error }, { data: tokens }] = await Promise.all([
-    db.from("member_profiles").select("id, cohort_id").eq("is_active", true).eq("is_sample", false).neq("id", profileId),
+    db.from("member_profiles").select("id, member_cohorts(cohort_id)").eq("is_active", true).eq("is_sample", false).neq("id", profileId),
     db.from("device_tokens").select("member_profile_id"),
   ]);
   if (error) throw error;
@@ -260,10 +276,10 @@ export async function getAudienceReach({ db, profileId }: Admin): Promise<Record
     const has = withPhone.has(m.id) ? 1 : 0;
     reach.all.members += 1;
     reach.all.phones += has;
-    if (m.cohort_id) {
-      reach[m.cohort_id] ??= { members: 0, phones: 0 };
-      reach[m.cohort_id].members += 1;
-      reach[m.cohort_id].phones += has;
+    for (const { cohort_id } of (m.member_cohorts ?? []) as { cohort_id: string }[]) {
+      reach[cohort_id] ??= { members: 0, phones: 0 };
+      reach[cohort_id].members += 1;
+      reach[cohort_id].phones += has;
     }
   }
   return reach;

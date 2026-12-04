@@ -12,7 +12,7 @@ export default async function CohortsPage() {
   const admin = await requireAdmin();
   const [cohorts, roster] = await Promise.all([getCohorts(admin), getRoster(admin)]);
   const sizes = new Map<string, number>();
-  for (const r of roster) if (r.cohort_id && r.is_active) sizes.set(r.cohort_id, (sizes.get(r.cohort_id) ?? 0) + 1);
+  for (const r of roster) if (r.is_active) for (const id of r.cohortIds) sizes.set(id, (sizes.get(id) ?? 0) + 1);
   const nextNumber = Math.max(0, ...cohorts.map((c) => c.number)) + 1;
 
   return (
