@@ -79,3 +79,9 @@ The App Review seed adds three sample events with RSVPs.
 `member_emails` holds up to 3 more addresses per member. The app's `add_my_email(email)` adds one (or re-sends the link for one still waiting, at most once a minute) and kicks the portal's `/api/emails/confirmations`, which emails a one-time link from hello@the2ci.com through Resend (`RESEND_API_KEY` in Vercel) and keeps only the token's sha256. The link opens `admin.the2ci.com/confirm-email`, where the member taps Confirm (opening the page alone changes nothing, since mail scanners open links). Links last 7 days. A pg_cron job, `2ci-email-confirmations`, retries every 10 minutes. Admins add extras on the member's portal page, confirmed at once.
 
 Everyone sees confirmed extras; a member also sees their own pending ones and can delete their own. No address can be anyone's main email or another member's extra. Extras never sign anyone in. The Calendly sync matches bookings on confirmed extras as well as main emails.
+
+## Referrals (0013)
+
+Each member gets a personal link, `go.the2ci.com/<slug>`, made from their first name the first time they open "Refer a friend" in the app (`my_referral_slug()`). A taken name gets the last initial ("amber-k"), then a number. The portal answers the go.the2ci.com host: `proxy.ts` rewrites `go.the2ci.com/<slug>` to `/r/<slug>`, which records a `clicked` event (skipping link-preview bots and prefetches) and redirects to the2ci.com with `utm_source=2ci-member&utm_medium=referral`. An unknown slug still lands on the2ci.com.
+
+The app calls `record_referral_share(channel)` after a member sends a text, an email, or opens the share sheet (`messages`, `email`, `share_sheet`). Sample members' shares aren't counted. Members read only their own link and never read `referral_events`; the portal's Referrals page reads everything with the secret key. Friends' details are never stored.

@@ -38,6 +38,13 @@ const ICONS: Record<string, React.ReactNode> = {
       <path d="m8.5 15.2 2.3 2.3 4.7-4.7" />
     </>
   ),
+  referrals: (
+    <>
+      <circle cx="8" cy="8" r="3.5" />
+      <path d="M2 20c.7-3.5 3-5.5 6-5.5 1.6 0 3 .5 4 1.5" />
+      <path d="M17 13v8M13 17h8" />
+    </>
+  ),
   feedback: (
     <>
       <path d="M4 4h16v12H8l-4 4V4Z" />
@@ -54,6 +61,7 @@ const ITEMS = [
   { href: "/labels", label: "Challenges & goals", icon: "labels" },
   { href: "/announcements", label: "Compose", icon: "announcements" },
   { href: "/posts", label: "Posts", icon: "posts" },
+  { href: "/referrals", label: "Referrals", icon: "referrals" },
   { href: "/feedback", label: "Feedback", icon: "feedback" },
 ];
 

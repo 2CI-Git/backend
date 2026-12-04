@@ -2,7 +2,8 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 // /api/push/ and /api/calendly/ are called by the database, which proves itself with a shared secret.
-const PUBLIC_PATHS = ["/login", "/auth/", "/api/push/", "/api/calendly/", "/api/emails/", "/confirm-email"];
+const PUBLIC_PATHS = ["/login", "/auth/", "/api/push/", "/api/calendly/", "/api/emails/", "/confirm-email", "/r/"];
+const REFERRAL_HOME = "https://the2ci.com/";
 
 /**
  * Refreshes the Supabase session cookie on every request and sends anyone
@@ -10,6 +11,14 @@ const PUBLIC_PATHS = ["/login", "/auth/", "/api/push/", "/api/calendly/", "/api/
  * again on the server by requireAdmin() before any data is read or written.
  */
 export async function proxy(request: NextRequest) {
+  // go.the2ci.com/<slug>: a member's referral link. Counted, then off to the2ci.com.
+  const host = (request.headers.get("host") ?? "").toLowerCase();
+  if (host.startsWith("go.")) {
+    const slug = request.nextUrl.pathname.split("/")[1] ?? "";
+    if (!/^[a-z0-9][a-z0-9-]{0,39}$/i.test(slug)) return NextResponse.redirect(REFERRAL_HOME);
+    return NextResponse.rewrite(new URL(`/r/${slug.toLowerCase()}`, request.url));
+  }
+
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(
