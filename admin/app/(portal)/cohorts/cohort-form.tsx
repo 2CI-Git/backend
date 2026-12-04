@@ -1,8 +1,9 @@
 "use client";
 
 import { keepFieldsOnSubmit } from "@/components/use-keep-form";
+import { DateField } from "@/components/date-picker";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { saveCohort, type CohortState } from "./actions";
 import { COHORT_STATUS_LABEL, COHORT_STATUSES, type Cohort } from "@/lib/types";
 
@@ -12,6 +13,7 @@ export function CohortForm({ cohort, nextNumber }: { cohort?: Cohort; nextNumber
     {},
   );
   const id = cohort?.id ?? "new";
+  const [starts, setStarts] = useState(cohort?.starts_on ?? "");
 
   return (
     <form onSubmit={keepFieldsOnSubmit(action)} key={state.ok && !cohort ? state.ok : undefined}>
@@ -46,11 +48,11 @@ export function CohortForm({ cohort, nextNumber }: { cohort?: Cohort; nextNumber
         <div className="field" aria-hidden="true" />
         <div className="field">
           <label htmlFor={`${id}-starts`}>First day</label>
-          <input id={`${id}-starts`} name="starts_on" type="date" className="input" defaultValue={cohort?.starts_on ?? ""} />
+          <DateField id={`${id}-starts`} name="starts_on" value={starts} onChange={setStarts} placeholder="Not set yet" clearable />
         </div>
         <div className="field">
           <label htmlFor={`${id}-ends`}>Last day</label>
-          <input id={`${id}-ends`} name="ends_on" type="date" className="input" defaultValue={cohort?.ends_on ?? ""} />
+          <DateField id={`${id}-ends`} name="ends_on" defaultValue={cohort?.ends_on ?? ""} min={starts || undefined} openTo={starts || undefined} placeholder="Not set yet" clearable />
           <p className="hint">Leave both blank until the dates are set.</p>
         </div>
       </div>

@@ -5,6 +5,7 @@ import type { EventState } from "./actions";
 import type { Cohort } from "@/lib/types";
 import { EVENT_KINDS, EVENT_KIND_LABEL, type EventKind } from "@/lib/event-shared";
 import { EVENT_ZONES, plural } from "@/lib/format";
+import { DateField, TimeField } from "@/components/date-picker";
 
 export type EventValues = {
   kind: EventKind;
@@ -60,6 +61,8 @@ export function EventForm({
   const [state, formAction, pending] = useActionState(action, savedNotice ? { ok: savedNotice } : {});
   const [kind, setKind] = useState<EventKind>(initial.kind);
   const [allDay, setAllDay] = useState(initial.all_day);
+  const [date, setDate] = useState(initial.date);
+  const [startTime, setStartTime] = useState(initial.start_time);
   const [everyone, setEveryone] = useState(initial.for_everyone);
   const [picked, setPicked] = useState({
     cohorts: initial.cohorts,
@@ -149,13 +152,22 @@ export function EventForm({
         <h2 className="form-section span-2">When</h2>
         <div className="field">
           <label htmlFor="date">{allDay ? "First day" : "Day"}</label>
-          <input id="date" name="date" type="date" className="input" defaultValue={initial.date} {...invalid("date")} />
+          <DateField id="date" name="date" value={date} onChange={setDate} invalid={invalid("date")} />
           {note("date")}
         </div>
         {allDay ? (
           <div className="field">
             <label htmlFor="end_date">Last day</label>
-            <input id="end_date" name="end_date" type="date" className="input" defaultValue={initial.end_date} {...invalid("end_date")} />
+            <DateField
+              id="end_date"
+              name="end_date"
+              defaultValue={initial.end_date}
+              min={date || undefined}
+              openTo={date || undefined}
+              placeholder="Same day"
+              clearable
+              invalid={invalid("end_date")}
+            />
             {note("end_date")}
           </div>
         ) : (
@@ -175,12 +187,12 @@ export function EventForm({
           <>
             <div className="field">
               <label htmlFor="start_time">Starts</label>
-              <input id="start_time" name="start_time" type="time" className="input" defaultValue={initial.start_time} {...invalid("start_time")} />
+              <TimeField id="start_time" name="start_time" value={startTime} onChange={setStartTime} placeholder="6:30 PM" invalid={invalid("start_time")} />
               {note("start_time")}
             </div>
             <div className="field">
               <label htmlFor="end_time">Ends</label>
-              <input id="end_time" name="end_time" type="time" className="input" defaultValue={initial.end_time} {...invalid("end_time")} />
+              <TimeField id="end_time" name="end_time" defaultValue={initial.end_time} after={startTime || undefined} placeholder="Optional" invalid={invalid("end_time")} />
               {note("end_time", "Optional.")}
             </div>
           </>

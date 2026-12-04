@@ -5,6 +5,7 @@ import { saveSeries, stopSeries, type SeriesState } from "./actions";
 import { WEEKDAYS, WEEKS } from "@/lib/event-shared";
 import { EVENT_ZONES } from "@/lib/format";
 import type { Cohort } from "@/lib/types";
+import { TimeField } from "@/components/date-picker";
 
 export type SeriesValues = {
   title: string;
@@ -48,7 +49,7 @@ export function SeriesForm({ cohort, initial, active }: { cohort: Cohort; initia
         <div className="field">
           <label htmlFor={`${id}-time`}>At</label>
           <div className="inline-fields">
-            <input id={`${id}-time`} name="local_time" type="time" className="input" defaultValue={initial.local_time} required />
+            <TimeField id={`${id}-time`} name="local_time" defaultValue={initial.local_time} placeholder="12:00 PM" className="picker-grow" />
             <select name="time_zone" className="select" defaultValue={initial.time_zone} aria-label="Time zone">
               {EVENT_ZONES.map((z) => (
                 <option key={z.id} value={z.id}>
