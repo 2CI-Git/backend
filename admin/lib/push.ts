@@ -24,6 +24,8 @@ type OutboxRow = {
   event_id: string | null;
   /** Opens this web page instead, e.g. Mark's Calendly for the 1:1 nudge (0011). */
   url: string | null;
+  /** Opens this Find a time poll in the app (0018). */
+  poll_id: string | null;
   attempts: number;
 };
 
@@ -118,19 +120,20 @@ function payloadFor(row: OutboxRow) {
     aps: {
       alert: { title: row.title, body: row.body },
       sound: "default",
-      "thread-id": row.post_id ?? row.event_id ?? row.topic,
+      "thread-id": row.post_id ?? row.event_id ?? row.poll_id ?? row.topic,
     },
     topic: row.topic,
     post_id: row.post_id,
     cohort_id: row.cohort_id,
     event_id: row.event_id,
     url: row.url,
+    poll_id: row.poll_id,
   });
 }
 
 /** Later pushes about the same post or event replace earlier ones on the lock screen. */
 function collapseIdFor(row: OutboxRow) {
-  const id = row.post_id ?? row.event_id;
+  const id = row.post_id ?? row.event_id ?? row.poll_id;
   return id ? `${row.topic}-${id}`.slice(0, 64) : null;
 }
 

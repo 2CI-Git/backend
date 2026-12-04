@@ -8,6 +8,7 @@ import { calendlyToken } from "@/lib/calendly";
 import { formatEventWhen } from "@/lib/format";
 import { SeriesForm } from "./series-form";
 import { OneOnOneForm } from "./one-on-one-form";
+import { closesLabel, getPolls, isClosed, optionLabel } from "@/lib/polls";
 
 export const metadata: Metadata = { title: "Events" };
 
@@ -36,12 +37,13 @@ export default async function EventsPage({ searchParams }: PageProps<"/events">)
   const admin = await requireAdmin();
   const params = await searchParams;
   const done = typeof params.done === "string" ? DONE[params.done] : undefined;
-  const [events, cohorts, series, settings, oneOnOnes] = await Promise.all([
+  const [events, cohorts, series, settings, oneOnOnes, polls] = await Promise.all([
     getEvents(admin),
     getCohorts(admin),
     getSeries(admin),
     getOneOnOneSettings(admin),
     getUpcomingOneOnOnes(admin),
+    getPolls(admin),
   ]);
 
   if (events === null) {
@@ -75,9 +77,16 @@ export default async function EventsPage({ searchParams }: PageProps<"/events">)
             Publishing, moving, or cancelling an event notifies the people it&rsquo;s for.
           </p>
         </div>
-        <Link href="/events/new" className="btn btn-primary">
-          New event
-        </Link>
+        <div className="form-actions">
+          {polls !== null && (
+            <Link href="/events/polls/new" className="btn btn-quiet">
+              Find a time
+            </Link>
+          )}
+          <Link href="/events/new" className="btn btn-primary">
+            New event
+          </Link>
+        </div>
       </header>
 
       {done && (
@@ -100,6 +109,39 @@ export default async function EventsPage({ searchParams }: PageProps<"/events">)
           <EventList title="Drafts" rows={drafts} cohorts={cohorts} />
           <EventList title="Recent" rows={past} cohorts={cohorts} />
         </div>
+      )}
+
+      {polls !== null && polls.length > 0 && (
+        <section className="section">
+          <div className="section-head">
+            <div>
+              <h2>Finding a time</h2>
+              <p>Polls you&rsquo;ve sent. Open one to see who can make what and pick the winner.</p>
+            </div>
+          </div>
+          <div className="card rows">
+            {polls.slice(0, 8).map((p) => {
+              const picked = p.options.find((o) => o.id === p.picked_option_id);
+              const sub =
+                p.status === "picked" && picked
+                  ? `Picked ${optionLabel(picked).long}`
+                  : `${p.answers.length} answered · ${isClosed(p) ? "closed" : "closes"} ${closesLabel(p.closes_on)}`;
+              return (
+                <Link key={p.id} href={`/events/polls/${p.id}`} className="row poll-row">
+                  <span style={{ minWidth: 0 }}>
+                    <span className="row-title">{p.title}</span>
+                    <span className="row-sub" style={{ display: "block" }}>
+                      {sub}
+                    </span>
+                  </span>
+                  <span className={`status ${p.status === "open" ? (isClosed(p) ? "status-deactivated" : "status-invited") : "status-joined"}`}>
+                    {p.status === "open" ? (isClosed(p) ? "Ready to pick" : "Open") : "Picked"}
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
       )}
 
       <section className="section">
