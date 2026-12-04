@@ -2811,3 +2811,84 @@ dialog.confirm[open] {
     grid-template-columns: 1fr;
   }
 }
+
+/* ---------- Confirm an extra email ---------- */
+
+.confirm-lede {
+  margin: 14px 0 0;
+  font-size: 17px;
+  line-height: 1.6;
+  color: var(--navy-70);
+}
+
+.confirm-lede strong {
+  color: var(--navy);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.confirm-card .hint {
+  margin-top: 20px;
+}
+
+/* ---------- Other emails (member page) ---------- */
+
+.extra-email-list {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+}
+
+.extra-email-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--navy-06);
+}
+
+.extra-email-list li:first-child {
+  padding-top: 0;
+}
+
+.extra-email-address {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+  color: var(--navy);
+}
+
+.extra-email-empty {
+  margin: 0 0 14px;
+}
+
+.extra-email-add {
+  display: flex;
+  gap: 8px;
+  max-width: 520px;
+}
+
+.extra-email-add .input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.extra-email-add .btn {
+  flex: none;
+}
+
+@media (max-width: 480px) {
+  .extra-email-list li {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+
+  .extra-email-address {
+    flex-basis: 100%;
+  }
+
+  .extra-email-add {
+    flex-direction: column;
+  }
+}

@@ -1,0 +1,53 @@
+import "server-only";
+
+/*
+ * Sends one email through Resend's HTTP API, from hello@the2ci.com (the
+ * domain Supabase's sign-in emails already use). Needs RESEND_API_KEY in
+ * Vercel as a Secret.
+ */
+
+const FROM = "The Second Circle Institute <hello@the2ci.com>";
+
+export function resendKey() {
+  return process.env.RESEND_API_KEY?.trim() || null;
+}
+
+export async function sendEmail(key: string, message: { to: string; subject: string; text: string; html: string }) {
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ from: FROM, to: [message.to], subject: message.subject, text: message.text, html: message.html }),
+  });
+  if (!res.ok) throw new Error(`Resend ${res.status}: ${(await res.text()).slice(0, 200)}`);
+}
+
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+
+/** The confirmation email for an extra address on a member's profile. */
+export function confirmationEmail(name: string, email: string, link: string) {
+  const first = name.split(" ")[0] || "there";
+  const subject = "Confirm your email for 2CI";
+  const text = [
+    `Hi ${first},`,
+    "",
+    `You added ${email} to your 2CI profile. Confirm it's yours and it will show on your profile, and coaching sessions you book with this address will appear in the app.`,
+    "",
+    `Confirm: ${link}`,
+    "",
+    "The link works for 7 days. If you didn't add this address, you can ignore this email.",
+    "",
+    "The Second Circle Institute",
+  ].join("\n");
+  const html = `<!doctype html>
+<html><body style="margin:0;background:#F8F3EA;padding:32px 16px;font-family:Georgia,'Source Serif 4',serif;color:#18233F">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:14px;border:1px solid rgba(24,35,63,0.12)">
+<tr><td style="padding:32px 32px 8px;font-family:Montserrat,'Helvetica Neue',Arial,sans-serif;font-size:12px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#70193D">The Second Circle Institute</td></tr>
+<tr><td style="padding:8px 32px 0;font-family:Montserrat,'Helvetica Neue',Arial,sans-serif;font-size:22px;font-weight:700;line-height:1.3">Is ${esc(email)} yours?</td></tr>
+<tr><td style="padding:16px 32px 0;font-size:16px;line-height:1.6">Hi ${esc(first)}, you added this address to your 2CI profile. Confirm it and it will show on your profile, and coaching sessions you book with it will appear in the app.</td></tr>
+<tr><td style="padding:24px 32px 0"><a href="${esc(link)}" style="display:inline-block;background:#70193D;color:#ffffff;text-decoration:none;font-family:Montserrat,'Helvetica Neue',Arial,sans-serif;font-size:15px;font-weight:700;padding:14px 24px;border-radius:999px">Confirm my email</a></td></tr>
+<tr><td style="padding:24px 32px 32px;font-size:14px;line-height:1.6;color:rgba(24,35,63,0.6)">The link works for 7 days. If you didn't add this address, you can ignore this email.</td></tr>
+</table></td></tr></table>
+</body></html>`;
+  return { subject, text, html };
+}
