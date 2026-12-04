@@ -130,7 +130,13 @@ export async function createMember(_: FormState, form: FormData): Promise<FormSt
   const input = await readProfile(form);
   if ("fieldErrors" in input) return { error: "Check the highlighted fields.", fieldErrors: input.fieldErrors };
 
-  const { data, error } = await db.from("member_profiles").insert(input.values).select("id").single();
+  // New people stay hidden from members until they're invited (Mark, 4 Dec):
+  // inviteMember switches them on.
+  const { data, error } = await db
+    .from("member_profiles")
+    .insert({ ...input.values, is_active: false })
+    .select("id")
+    .single();
   if (duplicateEmail(error)) {
     return { error: "Someone on the roster already uses that email.", fieldErrors: { email: "Already on the roster." } };
   }
