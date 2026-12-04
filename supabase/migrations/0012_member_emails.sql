@@ -52,7 +52,7 @@ as $$
 begin
     new.email := lower(btrim(new.email));
     if exists (select 1 from public.member_profiles where lower(email) = new.email) then
-        raise exception 'That email is already on a 2CI profile.' using errcode = '23505';
+        raise exception 'That email is already on a 2CI profile.' using errcode = '23505', hint = '2ci';
     end if;
     return new;
 end;
@@ -100,16 +100,16 @@ declare
     new_id uuid;
 begin
     if me is null or not public.is_active_member() then
-        raise exception 'Only active members can add an email.' using errcode = '42501';
+        raise exception 'Only active members can add an email.' using errcode = '42501', hint = '2ci';
     end if;
     if clean !~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$' or length(clean) > 254 then
-        raise exception 'That doesn''t look like an email address.' using errcode = '22023';
+        raise exception 'That doesn''t look like an email address.' using errcode = '22023', hint = '2ci';
     end if;
 
     select * into existing from public.member_emails where email = clean;
     if found then
         if existing.member_profile_id <> me then
-            raise exception 'That email is already on a 2CI profile.' using errcode = '23505';
+            raise exception 'That email is already on a 2CI profile.' using errcode = '23505', hint = '2ci';
         end if;
         if existing.confirmed_at is null and (existing.confirm_sent_at is null or existing.confirm_sent_at < now() - interval '1 minute') then
             update public.member_emails set confirm_sent_at = null where id = existing.id;
@@ -119,7 +119,7 @@ begin
     end if;
 
     if (select count(*) from public.member_emails where member_profile_id = me) >= 3 then
-        raise exception 'You can add up to 3 extra emails.' using errcode = '22023';
+        raise exception 'You can add up to 3 extra emails.' using errcode = '22023', hint = '2ci';
     end if;
 
     insert into public.member_emails (member_profile_id, email, added_by)
