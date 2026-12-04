@@ -103,3 +103,43 @@ export function formatWhen(iso: string | null | undefined) {
   const time = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: ET });
   return `${day} at ${time} ET`;
 }
+
+/** "2027-01-12T12:00" typed in `timeZone` → ISO instant, or null if malformed. */
+export function zonedInputToIso(value: string, timeZone: string): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(value);
+  if (!m) return null;
+  const wall = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
+  let utc = wall - zoneOffsetMs(wall, timeZone);
+  utc = wall - zoneOffsetMs(utc, timeZone);
+  return new Date(utc).toISOString();
+}
+
+/** ISO instant → { date: "2027-01-12", time: "12:00" } as the clock reads in `timeZone`. */
+export function isoToZoned(iso: string | null | undefined, timeZone: string): { date: string; time: string } {
+  if (!iso) return { date: "", time: "" };
+  const ms = new Date(iso).getTime();
+  const local = new Date(ms + zoneOffsetMs(ms, timeZone)).toISOString();
+  return { date: local.slice(0, 10), time: local.slice(11, 16) };
+}
+
+export const EVENT_ZONES = [
+  { id: "America/New_York", label: "Eastern", short: "ET" },
+  { id: "America/Chicago", label: "Central", short: "CT" },
+  { id: "America/Denver", label: "Mountain", short: "MT" },
+  { id: "America/Phoenix", label: "Arizona", short: "MT" },
+  { id: "America/Los_Angeles", label: "Pacific", short: "PT" },
+] as const;
+
+/** "Tue, Jan 12 · 12:00 PM ET", in the event's own zone. */
+export function formatEventWhen(iso: string, timeZone: string, allDay = false, endIso?: string | null) {
+  const d = new Date(iso);
+  const day = d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone });
+  if (allDay) {
+    if (!endIso) return day;
+    const end = new Date(endIso).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone });
+    return end === d.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone }) ? day : `${day} – ${end}`;
+  }
+  const time = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone });
+  const short = EVENT_ZONES.find((z) => z.id === timeZone)?.short ?? "";
+  return `${day} · ${time}${short ? ` ${short}` : ""}`;
+}

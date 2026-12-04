@@ -1,0 +1,106 @@
+import "server-only";
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+/*
+ * Pulls Mark's 2CI Coaching Sessions from Calendly into one_on_ones
+ * (migration 0011), matched to members by the email they booked with.
+ *
+ * CALENDLY_TOKEN is a personal access token from Mark's Calendly account
+ * (Integrations > API and webhooks). It is set in Vercel as a Secret and never
+ * leaves the server. The booking page comes from app_settings, so changing
+ * which event type members book is a portal setting, not a deploy.
+ */
+
+const API = "https://api.calendly.com";
+
+type ScheduledEvent = {
+  uri: string;
+  status: "active" | "canceled";
+  start_time: string;
+  end_time: string;
+  event_type: string;
+  location?: { join_url?: string | null } | null;
+};
+type Invitee = { email: string; status: string; cancel_url?: string; reschedule_url?: string };
+type Page<T> = { collection: T[]; pagination: { next_page: string | null } };
+
+export type SyncSummary = { events: number; matched: number; unmatched: number };
+
+async function get<T>(token: string, url: string): Promise<T> {
+  const res = await fetch(url.startsWith("http") ? url : `${API}${url}`, {
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    cache: "no-store",
+  });
+  if (!res.ok) throw new Error(`Calendly ${res.status} on ${url.replace(API, "")}`);
+  return (await res.json()) as T;
+}
+
+async function all<T>(token: string, first: string): Promise<T[]> {
+  const out: T[] = [];
+  let next: string | null = first;
+  for (let i = 0; next && i < 20; i++) {
+    const page: Page<T> = await get<Page<T>>(token, next);
+    out.push(...page.collection);
+    next = page.pagination.next_page;
+  }
+  return out;
+}
+
+export function calendlyToken(): string | null {
+  return process.env.CALENDLY_TOKEN?.trim() || null;
+}
+
+export async function syncOneOnOnes(db: SupabaseClient, token: string): Promise<SyncSummary> {
+  const [{ data: settings, error: settingsError }, { data: members, error: membersError }] = await Promise.all([
+    db.from("app_settings").select("key, value").in("key", ["one_on_one_booking_url", "one_on_one_nudge_days"]),
+    db.from("member_profiles").select("id, email").eq("is_active", true).eq("is_sample", false),
+  ]);
+  if (settingsError) throw settingsError;
+  if (membersError) throw membersError;
+  const setting = (key: string) => settings?.find((s) => s.key === key)?.value;
+  const bookingUrl = String(setting("one_on_one_booking_url") ?? "").replace(/\/$/, "");
+  const lookbackDays = Math.max(Number(setting("one_on_one_nudge_days") ?? 90), 90) + 30;
+
+  const me = await get<{ resource: { uri: string } }>(token, "/users/me");
+  const user = me.resource.uri;
+  const types = await all<{ uri: string; scheduling_url: string }>(token, `/event_types?user=${encodeURIComponent(user)}&count=100`);
+  const type = types.find((t) => t.scheduling_url.replace(/\/$/, "") === bookingUrl);
+  if (!type) throw new Error("The booking link in Settings doesn't match any of Mark's Calendly event types");
+
+  const min = new Date(Date.now() - lookbackDays * 86_400_000).toISOString();
+  const max = new Date(Date.now() + 365 * 86_400_000).toISOString();
+  const events = (
+    await all<ScheduledEvent>(
+      token,
+      `/scheduled_events?user=${encodeURIComponent(user)}&min_start_time=${min}&max_start_time=${max}&count=100&sort=start_time:asc`,
+    )
+  ).filter((e) => e.event_type === type.uri);
+
+  const byEmail = new Map((members ?? []).filter((m) => m.email).map((m) => [String(m.email).toLowerCase(), m.id as string]));
+  const rows: Record<string, unknown>[] = [];
+  let unmatched = 0;
+  for (const event of events) {
+    const invitees = await all<Invitee>(token, `${event.uri}/invitees?count=100`);
+    const invitee = invitees.find((i) => byEmail.has(i.email.toLowerCase()));
+    if (!invitee) {
+      unmatched += 1;
+      continue;
+    }
+    rows.push({
+      calendly_uri: event.uri,
+      member_profile_id: byEmail.get(invitee.email.toLowerCase()),
+      starts_at: event.start_time,
+      ends_at: event.end_time,
+      status: event.status === "canceled" || invitee.status === "canceled" ? "canceled" : "active",
+      join_url: event.location?.join_url ?? "",
+      reschedule_url: invitee.reschedule_url ?? "",
+      cancel_url: invitee.cancel_url ?? "",
+      synced_at: new Date().toISOString(),
+    });
+  }
+  if (rows.length) {
+    const { error } = await db.from("one_on_ones").upsert(rows, { onConflict: "calendly_uri" });
+    if (error) throw error;
+  }
+  return { events: events.length, matched: rows.length, unmatched };
+}

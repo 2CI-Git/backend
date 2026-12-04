@@ -1,4 +1,4 @@
--- Sample network for Apple's App Review (needs migration 0008).
+-- Sample network for Apple's App Review (needs migrations 0008 and 0011).
 --
 -- Fictional people and companies; phone numbers are in the 555-01xx range
 -- reserved for fiction. Safe to re-run: it clears the sample network (keeping
@@ -134,8 +134,50 @@ insert into public.feed_replies (post_id, author_profile_id, body, created_at) v
      'I''ll be there Wednesday through Friday. Count me in.',
      now() - interval '18 hours');
 
+-- Events for the Events tab, a few days to a few weeks out. Quiet mode keeps
+-- them from queueing pushes.
+select set_config('twoci.quiet_events', 'on', true);
+delete from public.events where is_sample;
+
+insert into public.events
+    (id, kind, title, details, starts_at, ends_at, time_zone, all_day, place, address, video_url,
+     for_everyone, rsvp_enabled, status, is_sample, published_at)
+values
+    ('5a000000-0000-0000-0000-0000000000e1', 'cohort_call', 'Cohort 2 monthly call',
+     'Bring one thing that''s working and one that isn''t.',
+     ((current_date + 5)::timestamp + time '12:00') at time zone 'America/New_York',
+     ((current_date + 5)::timestamp + time '13:00') at time zone 'America/New_York',
+     'America/New_York', false, '', '', 'https://example.com/sample-call',
+     false, true, 'published', true, now()),
+    ('5a000000-0000-0000-0000-0000000000e2', 'dinner', 'Austin dinner',
+     'A long table, no agenda. Partners welcome.',
+     ((current_date + 12)::timestamp + time '18:30') at time zone 'America/Chicago',
+     ((current_date + 12)::timestamp + time '21:00') at time zone 'America/Chicago',
+     'America/Chicago', false, 'Sample Steakhouse', '100 Congress Ave, Austin, TX', '',
+     true, true, 'published', true, now()),
+    ('5a000000-0000-0000-0000-0000000000e3', 'open_circle', 'Open Circle: What I''d tell my first-year VP self',
+     'Three members, ten minutes each, then open conversation.',
+     ((current_date + 19)::timestamp + time '12:00') at time zone 'America/New_York',
+     ((current_date + 19)::timestamp + time '13:00') at time zone 'America/New_York',
+     'America/New_York', false, '', '', 'https://example.com/sample-open-circle',
+     true, true, 'published', true, now());
+
+insert into public.event_audiences (event_id, cohort_id) values
+    ('5a000000-0000-0000-0000-0000000000e1', '5a000000-0000-0000-0000-0000000000c1');
+
+insert into public.event_rsvps (event_id, member_profile_id, response) values
+    ('5a000000-0000-0000-0000-0000000000e1', '5a000000-0000-0000-0000-000000000001', 'going'),
+    ('5a000000-0000-0000-0000-0000000000e1', '5a000000-0000-0000-0000-000000000002', 'going'),
+    ('5a000000-0000-0000-0000-0000000000e1', '5a000000-0000-0000-0000-000000000005', 'going'),
+    ('5a000000-0000-0000-0000-0000000000e2', '5a000000-0000-0000-0000-000000000005', 'going'),
+    ('5a000000-0000-0000-0000-0000000000e2', '5a000000-0000-0000-0000-000000000004', 'not_going'),
+    ('5a000000-0000-0000-0000-0000000000e3', '5a000000-0000-0000-0000-000000000003', 'going'),
+    ('5a000000-0000-0000-0000-0000000000e3', '5a000000-0000-0000-0000-000000000006', 'going');
+select set_config('twoci.quiet_events', 'off', true);
+
 delete from public.push_outbox
-where post_id in (select p.id from public.feed_posts p join public.member_profiles m on m.id = p.author_profile_id where m.is_sample)
+where event_id in (select id from public.events where is_sample)
+   or post_id in (select p.id from public.feed_posts p join public.member_profiles m on m.id = p.author_profile_id where m.is_sample)
    or member_profile_id in (select id from public.member_profiles where is_sample);
 
 commit;

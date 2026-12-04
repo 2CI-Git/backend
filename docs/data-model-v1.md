@@ -23,7 +23,8 @@ A deactivated member (`is_active = false`) loses every permission immediately, e
 | member_goals | Add or remove their own goals (at most 3). |
 | feed_posts | Post to the main feed (`cohort_id` null) or their own cohort's private space; edit and delete their own. Admins can post announcements and delete anything. |
 | feed_replies | Reply to any post they can read; edit and delete their own. |
-| notification_preferences | One row per push type they turned off or on: new_posts, replies, cohort_posts, announcements. No row means on. |
+| notification_preferences | One row per push type they turned off or on: new_posts, replies, cohort_posts, announcements, events, one_on_ones (0011). No row means on. |
+| event_rsvps | Answer Going or Can't make it (or take it back) for a published, upcoming, RSVP-enabled event meant for them (0011). They see everyone's answers for events they can see. |
 | member_feedback | Send a note (body, source `menu` or `shake`, screen, app and OS version, device) as themselves while active; read only what they sent. Status (`new`, `seen`, `done`) is set by admins in the portal. |
 | device_tokens | Register and remove their own phone through `register_device` and `unregister_device`; read only their own. |
 | avatars bucket | Upload to `avatars/<member_profile_id>/…` only. |
@@ -33,6 +34,7 @@ A deactivated member (`is_active = false`) loses every permission immediately, e
 - `claim_my_profile()` after sign-in: links the login to the pre-seeded profile with the same email, if a trigger has not already done it. Returns the profile id.
 - `record_activity(kind)` (0006): the app reports a real visit (`visit`: opened a post or profile, stayed 30 seconds, or did anything), plus `post_opened`, `profile_viewed`, and `profile_edited`. Stored as a count per member, day, and kind in `member_daily_activity` (admins read; nobody writes directly). Never which post or whose profile. A visit also sets `last_active_at` and records the day in `member_activity`. `touch_last_active()` is now a no-op kept for old builds: opening the app no longer counts on its own.
 - `my_permissions()`: the signed-in member's permissions.
+- `request_one_on_one_sync()` (0011): asks the portal to pull Mark's Calendly now, at most once a minute per member. The app calls it after the member closes the booking page.
 
 ## Cohorts
 
@@ -59,3 +61,15 @@ Settings has "Ask to delete my account". It sends a feedback note with source `a
 ## Metro areas (0009)
 
 `member_profiles.area` is filled by a trigger from the Census Bureau's July 2023 metro-area lists (tables `metro_areas`, `metro_counties`, `metro_cities`): the county the app saved with the city wins, then the city if it is a principal city of a metro area, else it stays empty and the app shows the city. Micropolitan areas don't count. The portal clears `county` when an admin types a new city. To refresh the lists, regenerate the inserts from the Census delineation files (lists 1 and 2) in a new migration.
+
+## Events, monthly cohort calls, and 1:1s (0011)
+
+`events` holds every network event: kind (`cohort_session`, `cohort_call`, `open_circle`, `dinner`, `gathering`, `other`), title, details, start and end, the zone it happens in, all-day, place, address, optional https video link, RSVP on or off, and status (`draft`, `published`, `cancelled`). Admins add them in the portal. Who an event is for: `for_everyone`, or rows in `event_audiences`, each exactly one of a cohort, a metro area, the Council, or a named member. `event_is_for(event, member)` decides; members read only published or cancelled events meant for them, in their own (real or sample) world. Admins see all.
+
+Pushes (topic `events`, carrying `event_id`): publishing an upcoming event notifies its audience ("New event: …"), a new start time notifies them again ("New time: …"), and cancelling notifies them ("Cancelled: …"). Past events, title edits, and anything done in quiet mode (`twoci.quiet_events`) never push.
+
+Monthly cohort calls: `event_series` holds one active pattern per cohort (which week, which weekday, time, length, zone, video link, start and end dates). `sync_event_series(series)` keeps six months of `cohort_call` events made from it, quietly. When Mark moves or cancels one month by hand, that event is marked `series_override` and is never remade; members get the usual New time or Cancelled push. A pg_cron job, `2ci-event-series`, tops the series up daily.
+
+1:1s with Mark: `app_settings` holds the Calendly booking link (members can read it), the nudge interval in days (`one_on_one_nudge_days`, default 90, 0 turns it off), and `one_on_one_nudge_since`. The portal's `/api/calendly/sync` (pg_cron `2ci-calendly-sync`, every 15 minutes, needs `CALENDLY_TOKEN` in Vercel) copies Mark's coaching sessions into `one_on_ones`, matched to members by invitee email; members read only their own. `queue_one_on_one_nudges()` (pg_cron `2ci-one-on-one-nudges`, daily) sends "Time for a catch-up?" (topic `one_on_ones`, carrying the booking link as `url`) to members with no 1:1 in the interval, at most once per interval. Admins, sample members, and members with no phone registered are never nudged.
+
+The App Review seed adds three sample events with RSVPs.

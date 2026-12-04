@@ -15,11 +15,15 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 type OutboxRow = {
   id: number;
   member_profile_id: string;
-  topic: "new_posts" | "replies" | "cohort_posts" | "announcements";
+  topic: "new_posts" | "replies" | "cohort_posts" | "announcements" | "events" | "one_on_ones";
   title: string;
   body: string;
   post_id: string | null;
   cohort_id: string | null;
+  /** Opens this event in the app (0011). */
+  event_id: string | null;
+  /** Opens this web page instead, e.g. Mark's Calendly for the 1:1 nudge (0011). */
+  url: string | null;
   attempts: number;
 };
 
@@ -114,12 +118,20 @@ function payloadFor(row: OutboxRow) {
     aps: {
       alert: { title: row.title, body: row.body },
       sound: "default",
-      "thread-id": row.post_id ?? row.topic,
+      "thread-id": row.post_id ?? row.event_id ?? row.topic,
     },
     topic: row.topic,
     post_id: row.post_id,
     cohort_id: row.cohort_id,
+    event_id: row.event_id,
+    url: row.url,
   });
+}
+
+/** Later pushes about the same post or event replace earlier ones on the lock screen. */
+function collapseIdFor(row: OutboxRow) {
+  const id = row.post_id ?? row.event_id;
+  return id ? `${row.topic}-${id}`.slice(0, 64) : null;
 }
 
 export type DrainSummary = { claimed: number; delivered: number; failed: number; removedTokens: number };
@@ -164,7 +176,7 @@ export async function drainPushQueue(db: SupabaseClient, config: Config): Promis
           const mine = devices.filter((d) => d.member_profile_id === row.member_profile_id);
           const payload = payloadFor(row);
           const results = await Promise.all(
-            mine.map((d) => sendOne(session(d.environment), config, d.token, payload, row.post_id ? `${row.topic}-${row.post_id}`.slice(0, 64) : null)),
+            mine.map((d) => sendOne(session(d.environment), config, d.token, payload, collapseIdFor(row))),
           );
           results.forEach((r, i) => {
             if (!r.ok && r.deadToken) deadTokens.add(mine[i].token);

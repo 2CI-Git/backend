@@ -31,6 +31,13 @@ const ICONS: Record<string, React.ReactNode> = {
       <path d="M17 9a4 4 0 0 1 0 6M19.5 6.5a7.5 7.5 0 0 1 0 11" />
     </>
   ),
+  events: (
+    <>
+      <rect x="3" y="5" width="18" height="16" rx="2.5" />
+      <path d="M3 10h18M8 3v4M16 3v4" />
+      <path d="m8.5 15.2 2.3 2.3 4.7-4.7" />
+    </>
+  ),
   feedback: (
     <>
       <path d="M4 4h16v12H8l-4 4V4Z" />
@@ -43,6 +50,7 @@ const ITEMS = [
   { href: "/", label: "Overview", icon: "overview" },
   { href: "/members", label: "Members", icon: "members" },
   { href: "/cohorts", label: "Cohorts", icon: "cohorts" },
+  { href: "/events", label: "Events", icon: "events" },
   { href: "/labels", label: "Challenges & goals", icon: "labels" },
   { href: "/announcements", label: "Compose", icon: "announcements" },
   { href: "/posts", label: "Posts", icon: "posts" },
