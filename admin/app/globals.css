@@ -2930,3 +2930,127 @@ dialog.confirm[open] {
     display: none;
   }
 }
+
+/* ---------- Find a time (0018) ---------- */
+
+.poll-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+  color: inherit;
+  text-decoration: none;
+}
+
+.poll-row:hover {
+  background: var(--navy-06);
+}
+
+.poll-option .inline-fields {
+  flex-wrap: wrap;
+  max-width: 560px;
+}
+
+.poll-note {
+  font-style: italic;
+  color: var(--navy-70);
+  margin: -8px 0 20px;
+  max-width: 64ch;
+}
+
+.poll-results {
+  overflow: hidden;
+}
+
+.poll-grid {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-display);
+  font-size: 14px;
+}
+
+.poll-grid th,
+.poll-grid td {
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--navy-06);
+  text-align: center;
+  white-space: nowrap;
+}
+
+.poll-grid thead th {
+  font-size: 13px;
+  font-weight: 700;
+  vertical-align: bottom;
+  border-bottom-color: var(--navy-12);
+}
+
+.poll-grid thead th span {
+  display: block;
+  font-weight: 500;
+  color: var(--navy-55);
+}
+
+.poll-grid th:first-child,
+.poll-grid tbody th {
+  text-align: left;
+  font-weight: 500;
+}
+
+.poll-grid thead th:first-child {
+  color: var(--navy-55);
+  font-size: 12px;
+}
+
+.poll-grid .best {
+  background: var(--blue-tint);
+}
+
+.poll-grid .yes {
+  color: var(--maroon);
+  font-weight: 800;
+}
+
+.poll-grid .no,
+.poll-grid tr.quiet th,
+.poll-grid .span-note {
+  color: var(--navy-55);
+}
+
+.poll-grid tfoot th,
+.poll-grid tfoot td {
+  font-weight: 700;
+  border-bottom: 0;
+}
+
+.poll-confirm,
+.poll-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px;
+  border-top: 1px solid var(--navy-12);
+  font-size: 15px;
+}
+
+.poll-confirm {
+  background: var(--maroon-tint);
+}
+
+.poll-confirm p {
+  margin: 0;
+  max-width: 60ch;
+}
+
+.poll-status:not(:empty) {
+  padding: 0 20px 14px;
+}
+
+@media (max-width: 640px) {
+  .poll-grid tbody th,
+  .poll-grid tfoot th,
+  .poll-grid thead th:first-child {
+    position: sticky;
+    left: 0;
+    background: var(--white);
+    box-shadow: 1px 0 0 var(--navy-06);
+  }
+}
