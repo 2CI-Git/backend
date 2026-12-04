@@ -89,3 +89,7 @@ The app calls `record_referral_share(channel)` after a member sends a text, an e
 ## More than one cohort (0014)
 
 `member_cohorts` lists every cohort a member is in; a Council member can be in several. They're a full member of each: its private space (feed_posts policies use `in_my_cohort()`), its pushes, and its events and monthly calls (`event_is_for`). `member_profiles.cohort_id` stays as their lowest-numbered cohort so older app builds keep working. The portal saves cohorts with `set_member_cohorts(profile, cohorts[])`, which also sets `cohort_id`; changing `cohort_id` directly moves the member out of the old cohort and into the new one.
+
+## LinkedIn photo (0016)
+
+"Use my LinkedIn photo" in the app calls `start_linkedin_photo()` for a one-time code (15 minutes, one use, kept in `linkedin_photo_requests`), then opens LinkedIn's OpenID sign-in (scopes `openid profile`) with it. LinkedIn returns to the portal's `/api/linkedin/callback`, which swaps the code for a token with `LINKEDIN_CLIENT_ID` and `LINKEDIN_CLIENT_SECRET` (Vercel), reads `picture` from LinkedIn's userinfo, saves it to `avatars/<profile>/avatar.jpg`, updates `avatar_url`, and sends the member back to `twoci://linkedin?result=…`. Nothing else from LinkedIn is stored.
