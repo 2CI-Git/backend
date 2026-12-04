@@ -5,7 +5,7 @@ import { getAnnouncements } from "@/lib/data";
 import { AnnouncementGroup as Group } from "./announcement-list";
 import { formatWhen, timeAgo } from "@/lib/format";
 
-export const metadata: Metadata = { title: "Announcements" };
+export const metadata: Metadata = { title: "Compose" };
 
 const DONE: Record<string, string> = {
   sent: "Sent. It's in the feed, and notifications are on their way.",
@@ -30,16 +30,16 @@ export default async function AnnouncementsPage({ searchParams }: PageProps<"/an
     <>
       <header className="page-head">
         <div>
-          <p className="eyebrow">Announcements</p>
+          <p className="eyebrow">Compose</p>
           <h1>Say something to the network</h1>
           <p className="lede">
-            Write it here, see how it lands, and send it now or later. It posts to the feed (or one cohort&rsquo;s
-            space) and notifies members who haven&rsquo;t turned announcements off.
+            Write an announcement or a regular post, see how it lands, and send it now or later. It posts to the feed
+            (or one cohort&rsquo;s space) as you, and notifies members by their notification settings.
           </p>
         </div>
         {rows !== null && (
           <Link href="/announcements/new" className="btn btn-primary">
-            New announcement
+            New post
           </Link>
         )}
       </header>
@@ -53,12 +53,12 @@ export default async function AnnouncementsPage({ searchParams }: PageProps<"/an
       {rows === null ? (
         <div className="card empty">
           <h3>Almost ready</h3>
-          <p>Announcements open up once the database change for push notifications is applied.</p>
+          <p>Compose opens up once the database change for push notifications is applied.</p>
         </div>
       ) : rows.length === 0 ? (
         <div className="card empty">
           <h3>Nothing sent yet</h3>
-          <p>Your first announcement might be the one that tells everyone the app is live.</p>
+          <p>Your first post might be the one that tells everyone the app is live.</p>
           <Link href="/announcements/new" className="btn btn-primary" style={{ marginTop: 20 }}>
             Write one
           </Link>

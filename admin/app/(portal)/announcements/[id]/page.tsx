@@ -8,7 +8,7 @@ import { ConfirmButton } from "@/components/confirm-button";
 import { AnnouncementForm } from "../announcement-form";
 import { deleteAnnouncement, saveAnnouncement, unscheduleAnnouncement } from "../actions";
 
-export const metadata: Metadata = { title: "Announcement" };
+export const metadata: Metadata = { title: "Post" };
 
 const UUID = /^[0-9a-f-]{36}$/i;
 
@@ -32,7 +32,7 @@ export default async function AnnouncementPage({ params, searchParams }: PagePro
     return (
       <>
         <Link href="/announcements" className="back">
-          ← Announcements
+          ← Compose
         </Link>
         <header className="page-head">
           <div>
@@ -62,7 +62,7 @@ export default async function AnnouncementPage({ params, searchParams }: PagePro
   return (
     <>
       <Link href="/announcements" className="back">
-        ← Announcements
+        ← Compose
       </Link>
       <header className="page-head">
         <div>
@@ -82,7 +82,7 @@ export default async function AnnouncementPage({ params, searchParams }: PagePro
             </ConfirmButton>
           )}
           <ConfirmButton
-            title="Delete this announcement?"
+            title="Delete this draft?"
             body={isScheduled ? "It won't go out, and it's gone for good." : "The draft is gone for good."}
             confirmLabel="Delete"
             action={deleteAnnouncement.bind(null, a.id)}
@@ -97,6 +97,7 @@ export default async function AnnouncementPage({ params, searchParams }: PagePro
           title: a.title,
           body: a.body,
           cohort_id: a.cohort_id,
+          post_type: a.post_type,
           send_at: isoToEasternInput(a.send_at),
           scheduled: isScheduled || Boolean(a.send_at),
         }}

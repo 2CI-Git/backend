@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { requireAdmin, systemClient } from "@/lib/admin";
 import { easternInputToIso } from "@/lib/format";
 import { apnsConfig, drainPushQueue } from "@/lib/push";
+import { POST_TYPES, type PostType } from "@/lib/types";
 
 export type AnnouncementState = { ok?: string; error?: string; fieldErrors?: Record<string, string> };
 
@@ -16,6 +17,7 @@ async function read(form: FormData, intent: Intent, cohortIds: Set<string>) {
   const title = String(form.get("title") ?? "").trim();
   const body = String(form.get("body") ?? "").trim();
   const audience = String(form.get("audience") ?? "");
+  const postType = String(form.get("post_type") ?? "announcement") as PostType;
   const when = String(form.get("send_at") ?? "");
   const fieldErrors: Record<string, string> = {};
 
@@ -24,6 +26,7 @@ async function read(form: FormData, intent: Intent, cohortIds: Set<string>) {
   if (!body) fieldErrors.body = "Write the message.";
   else if (body.length > 4000) fieldErrors.body = "Keep it under 4,000 characters.";
   if (audience && !cohortIds.has(audience)) fieldErrors.audience = "Pick everyone or one cohort.";
+  if (!POST_TYPES.includes(postType)) fieldErrors.post_type = "Pick a type.";
 
   let send_at: string | null = null;
   if (intent === "schedule") {
@@ -41,6 +44,7 @@ async function read(form: FormData, intent: Intent, cohortIds: Set<string>) {
       title,
       body,
       cohort_id: audience || null,
+      post_type: postType,
       send_at,
       status: intent === "schedule" ? ("scheduled" as const) : ("draft" as const),
     },
@@ -53,11 +57,11 @@ export async function saveAnnouncement(id: string | null, _: AnnouncementState, 
   const intent = String(form.get("intent") ?? "draft") as Intent;
   if (!["draft", "schedule", "send"].includes(intent)) return { error: "Something went wrong. Try again." };
   const { db } = admin;
-  if (id && !UUID.test(id)) return { error: "That announcement couldn't be found." };
+  if (id && !UUID.test(id)) return { error: "That post couldn't be found." };
 
   if (id) {
     const { data: existing } = await db.from("announcements").select("status").eq("id", id).maybeSingle();
-    if (!existing) return { error: "That announcement couldn't be found." };
+    if (!existing) return { error: "That post couldn't be found." };
     if (existing.status === "sent") return { error: "This one has already gone out." };
   }
 

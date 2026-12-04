@@ -6,7 +6,7 @@ import { getAnnouncements, getAudienceReach, getCohorts } from "@/lib/data";
 import { AnnouncementForm } from "../announcement-form";
 import { saveAnnouncement } from "../actions";
 
-export const metadata: Metadata = { title: "New announcement" };
+export const metadata: Metadata = { title: "New post" };
 
 export default async function NewAnnouncementPage() {
   const admin = await requireAdmin();
@@ -21,17 +21,17 @@ export default async function NewAnnouncementPage() {
   return (
     <>
       <Link href="/announcements" className="back">
-        ← Announcements
+        ← Compose
       </Link>
       <header className="page-head">
         <div>
-          <p className="eyebrow">Announcements</p>
-          <h1>New announcement</h1>
+          <p className="eyebrow">Compose</p>
+          <h1>New post</h1>
         </div>
       </header>
       <AnnouncementForm
         action={saveAnnouncement.bind(null, null)}
-        initial={{ title: "", body: "", cohort_id: null, send_at: "", scheduled: false }}
+        initial={{ title: "", body: "", cohort_id: null, post_type: "announcement", send_at: "", scheduled: false }}
         cohorts={cohorts}
         reach={reach}
         author={{ name: admin.name, avatarUrl: (me.data?.avatar_url as string) || null }}

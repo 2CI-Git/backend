@@ -39,6 +39,12 @@ export function CohortForm({ cohort, nextNumber }: { cohort?: Cohort; nextNumber
           <input id={`${id}-city`} name="city" className="input" defaultValue={cohort?.city ?? ""} />
         </div>
         <div className="field">
+          <label htmlFor={`${id}-emoji`}>Emoji</label>
+          <input id={`${id}-emoji`} name="emoji" className="input input-emoji" defaultValue={cohort?.emoji ?? ""} placeholder="🌵" autoComplete="off" />
+          <p className="hint">Optional. Shows beside the cohort in the app, like {"\u{1F335}"} Scottsdale.</p>
+        </div>
+        <div className="field" aria-hidden="true" />
+        <div className="field">
           <label htmlFor={`${id}-starts`}>First day</label>
           <input id={`${id}-starts`} name="starts_on" type="date" className="input" defaultValue={cohort?.starts_on ?? ""} />
         </div>
