@@ -2892,3 +2892,41 @@ dialog.confirm[open] {
     flex-direction: column;
   }
 }
+
+/* ---------- Referrals ---------- */
+
+.referral-table .num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.referral-table td.num strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+  color: var(--navy);
+}
+
+.referral-table td.num .who-sub {
+  display: block;
+}
+
+@media (max-width: 640px) {
+  .referral-table td.num .who-sub {
+    display: none;
+  }
+
+  .referral-table th.num,
+  .referral-table td.num {
+    padding-left: 8px;
+    padding-right: 12px;
+    width: 1%;
+  }
+}
+
+@media (max-width: 480px) {
+  .referral-table .slug-host {
+    display: none;
+  }
+}
