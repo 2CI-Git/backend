@@ -15,7 +15,16 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 type OutboxRow = {
   id: number;
   member_profile_id: string;
-  topic: "new_posts" | "replies" | "cohort_posts" | "announcements" | "events" | "one_on_ones";
+  topic:
+    | "new_posts"
+    | "replies"
+    | "cohort_posts"
+    | "announcements"
+    | "events"
+    | "one_on_ones"
+    | "event_reminders"
+    | "polls"
+    | "new_members";
   title: string;
   body: string;
   post_id: string | null;
@@ -26,6 +35,12 @@ type OutboxRow = {
   url: string | null;
   /** Opens this Find a time poll in the app (0018). */
   poll_id: string | null;
+  /** Opens this member's profile, e.g. one new member (0019). */
+  member_id: string | null;
+  /** Apple's urgency level (0019). */
+  interruption_level: "passive" | "active" | "time-sensitive";
+  /** Buttons on the push: event_rsvp (Going / Can't make it) or event_join (0019). */
+  category: "event_rsvp" | "event_join" | null;
   attempts: number;
 };
 
@@ -78,7 +93,14 @@ const HOSTS = {
 
 type SendResult = { ok: true } | { ok: false; status: number; reason: string; permanent: boolean; deadToken: boolean };
 
-function sendOne(session: ClientHttp2Session, config: Config, token: string, payload: string, collapseId: string | null): Promise<SendResult> {
+function sendOne(
+  session: ClientHttp2Session,
+  config: Config,
+  token: string,
+  payload: string,
+  collapseId: string | null,
+  priority: "5" | "10",
+): Promise<SendResult> {
   return new Promise((resolve) => {
     const headers: Record<string, string> = {
       [constants.HTTP2_HEADER_METHOD]: "POST",
@@ -86,7 +108,7 @@ function sendOne(session: ClientHttp2Session, config: Config, token: string, pay
       authorization: `bearer ${apnsJwt(config)}`,
       "apns-topic": config.bundleId,
       "apns-push-type": "alert",
-      "apns-priority": "10",
+      "apns-priority": priority,
       "content-type": "application/json",
     };
     if (collapseId) headers["apns-collapse-id"] = collapseId;
@@ -119,8 +141,11 @@ function payloadFor(row: OutboxRow) {
   return JSON.stringify({
     aps: {
       alert: { title: row.title, body: row.body },
-      sound: "default",
+      // Passive pushes land quietly: no sound, no screen wake.
+      ...(row.interruption_level === "passive" ? {} : { sound: "default" }),
       "thread-id": row.post_id ?? row.event_id ?? row.poll_id ?? row.topic,
+      "interruption-level": row.interruption_level ?? "active",
+      ...(row.category ? { category: row.category } : {}),
     },
     topic: row.topic,
     post_id: row.post_id,
@@ -128,6 +153,7 @@ function payloadFor(row: OutboxRow) {
     event_id: row.event_id,
     url: row.url,
     poll_id: row.poll_id,
+    member_id: row.member_id ?? null,
   });
 }
 
@@ -179,7 +205,9 @@ export async function drainPushQueue(db: SupabaseClient, config: Config): Promis
           const mine = devices.filter((d) => d.member_profile_id === row.member_profile_id);
           const payload = payloadFor(row);
           const results = await Promise.all(
-            mine.map((d) => sendOne(session(d.environment), config, d.token, payload, collapseIdFor(row))),
+            mine.map((d) =>
+              sendOne(session(d.environment), config, d.token, payload, collapseIdFor(row), row.interruption_level === "passive" ? "5" : "10"),
+            ),
           );
           results.forEach((r, i) => {
             if (!r.ok && r.deadToken) deadTokens.add(mine[i].token);

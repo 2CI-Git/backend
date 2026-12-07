@@ -4,6 +4,7 @@ import { WauChart } from "@/components/wau-chart";
 import { formatDate, plural } from "@/lib/format";
 import type { RosterRow } from "@/lib/data";
 import { ACTION_LABEL, TRACKED_ACTIONS, type ActionTally, type Metrics } from "@/lib/metrics";
+import type { PushStat } from "@/lib/push-stats";
 
 const pct = (n: number, of: number) => (of ? ` (${Math.round((n / of) * 100)}%)` : "");
 
@@ -26,7 +27,17 @@ function Tally({ t }: { t: ActionTally }) {
   );
 }
 
-export function Overview({ firstName, roster, metrics: m }: { firstName: string; roster: RosterRow[]; metrics: Metrics }) {
+export function Overview({
+  firstName,
+  roster,
+  metrics: m,
+  pushes,
+}: {
+  firstName: string;
+  roster: RosterRow[];
+  metrics: Metrics;
+  pushes: PushStat[] | null;
+}) {
   const count = (s: string) => roster.filter((r) => r.access === s).length;
 
   return (
@@ -195,6 +206,57 @@ export function Overview({ firstName, roster, metrics: m }: { firstName: string;
               })}
             </tbody>
           </table>
+        </div>
+      </section>
+
+      <section className="section">
+        <div className="section-head">
+          <div>
+            <h2>Pushes</h2>
+            <p>Sent and opened in the last 28 days, by type. Counts only: nobody&rsquo;s opens are recorded by name.</p>
+          </div>
+        </div>
+        <div className="card table-wrap">
+          {pushes === null ? (
+            <p className="muted card-pad" style={{ margin: 0 }}>
+              Push counts start once the database update is applied.
+            </p>
+          ) : pushes.length === 0 ? (
+            <p className="muted card-pad" style={{ margin: 0 }}>
+              No pushes in the last 28 days yet.
+            </p>
+          ) : (
+            <table className="table actions-table">
+              <thead>
+                <tr>
+                  <th scope="col">Push</th>
+                  <th scope="col" className="num-col">Sent</th>
+                  <th scope="col" className="num-col">Opened</th>
+                  <th scope="col" className="num-col hide-sm">Open rate</th>
+                </tr>
+              </thead>
+              <tbody>
+                {pushes.map((p) => (
+                  <tr key={p.topic}>
+                    <th scope="row">{p.label}</th>
+                    <td className="num-col">
+                      <span className="num">{p.sent}</span>
+                    </td>
+                    <td className="num-col">
+                      <span className="num">{p.opened}</span>
+                    </td>
+                    <td className="num-col hide-sm">
+                      {p.sent > 0 ? (
+                        <span className="num">{Math.round((Math.min(p.opened, p.sent) / p.sent) * 100)}%</span>
+                      ) : (
+                        <span className="muted">None sent</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
         </div>
       </section>
 
