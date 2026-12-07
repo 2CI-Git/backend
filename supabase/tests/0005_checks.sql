@@ -125,9 +125,11 @@ insert into feed_replies (post_id, author_profile_id, body)
 select id, current_profile_id(), 'Great' from feed_posts where title = 'Main feed question';
 commit;
 do $$ begin
-    assert (select count(*) from push_outbox) = 1, 'own reply does not push';
-    assert (select m.name || '|' || o.topic || '|' || o.title || '|' || o.body from push_outbox o join member_profiles m on m.id = o.member_profile_id)
+    -- 0019: Alice's own reply reaches Erin, who replied before her, but not Alice.
+    assert (select count(*) from push_outbox) = 2, 'own reply does not push to its author';
+    assert (select m.name || '|' || o.topic || '|' || o.title || '|' || o.body from push_outbox o join member_profiles m on m.id = o.member_profile_id where m.name = 'Alice')
         = 'Alice|replies|Erin replied to “Main feed question”|I will be!', 'reply push to post author';
+    assert exists (select 1 from push_outbox o join member_profiles m on m.id = o.member_profile_id where m.name = 'Erin' and o.body = 'Great'), 'and to the earlier replier (0019)';
     raise notice 'cohort posts and replies: ok';
 end $$;
 
@@ -138,7 +140,7 @@ do $$
 declare n int;
 begin
     select count(*) into n from claim_push_batch(10);
-    assert n = 1, 'claims pending';
+    assert n = 2, 'claims pending (0019: two reply pushes)';
     select count(*) into n from claim_push_batch(10);
     assert n = 0, 'claimed rows are not handed out twice';
     raise notice 'claim batch: ok';
