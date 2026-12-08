@@ -168,7 +168,7 @@ export async function getPosts({ db }: Admin, limit = 50): Promise<PostRow[]> {
   const { data, error } = await db
     .from("feed_posts")
     .select(
-      "id, type, title, body, created_at, author:member_profiles!inner(id, name, avatar_url, is_sample), cohort:cohorts(number, name), replies:feed_replies(id, body, created_at, author:member_profiles(id, name))",
+      "id, type, title, body, created_at, author:member_profiles!feed_posts_author_profile_id_fkey!inner(id, name, avatar_url, is_sample), cohort:cohorts(number, name), replies:feed_replies(id, body, created_at, author:member_profiles(id, name))",
     )
     .eq("author.is_sample", false)
     .order("created_at", { ascending: false })
