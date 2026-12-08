@@ -6,6 +6,7 @@ import { Avatar } from "@/components/avatar";
 import { ConfirmButton } from "@/components/confirm-button";
 import { plural, timeAgo } from "@/lib/format";
 import { deletePost, deleteReply } from "./actions";
+import { ReplyForm } from "./reply-form";
 
 export const metadata: Metadata = { title: "Posts" };
 
@@ -91,6 +92,7 @@ export default async function PostsPage() {
                     ))}
                   </div>
                 )}
+                <ReplyForm postId={post.id} firstName={admin.name.split(" ")[0] || "you"} />
               </article>
             );
           })}

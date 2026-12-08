@@ -1237,6 +1237,23 @@ details.edit:not([open]) > summary .when-open {
   color: var(--navy-70);
 }
 
+.reply-form {
+  margin-top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.reply-form textarea {
+  min-height: 64px;
+  resize: vertical;
+}
+
+.reply-form .hint {
+  font-size: 13px;
+  color: var(--navy-55);
+}
+
 .scope {
   display: inline-flex;
   align-items: center;
