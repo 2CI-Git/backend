@@ -3198,3 +3198,20 @@ dialog.confirm[open] {
     font-size: 18px;
   }
 }
+
+/* Overview: sample network reset */
+.sample-reset {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+.sample-reset-when {
+  margin: 0;
+  flex: 1 1 320px;
+}
+.sample-reset .notice {
+  flex-basis: 100%;
+  margin: 0;
+}
