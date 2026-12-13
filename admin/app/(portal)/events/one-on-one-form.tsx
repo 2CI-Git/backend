@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { saveOneOnOneSettings, syncCalendlyNow, type OneOnOneState } from "./actions";
 
-export function OneOnOneForm({ bookingUrl, nudgeDays }: { bookingUrl: string; nudgeDays: number }) {
+export function OneOnOneForm({ bookingUrl, nudgeDays, missedDays }: { bookingUrl: string; nudgeDays: number; missedDays: number }) {
   const [state, action, pending] = useActionState<OneOnOneState, FormData>(saveOneOnOneSettings, {});
   const [syncState, sync, syncing] = useActionState<OneOnOneState>(syncCalendlyNow, {});
   return (
@@ -22,6 +22,14 @@ export function OneOnOneForm({ bookingUrl, nudgeDays }: { bookingUrl: string; nu
               <span className="muted">days without a 1:1</span>
             </div>
             <p className="hint">One friendly push that opens your Calendly, sent at 10 AM Eastern. 0 turns it off.</p>
+          </div>
+          <div className="field">
+            <label htmlFor="missed_days">What you missed after</label>
+            <div className="inline-fields">
+              <input id="missed_days" name="missed_days" type="number" min={0} max={365} className="input input-short" defaultValue={missedDays} />
+              <span className="muted">days away from the app</span>
+            </div>
+            <p className="hint">One quiet push naming who posted and their next event, at most monthly. 0 turns it off.</p>
           </div>
         </div>
         <div className="form-actions" style={{ marginTop: 16 }}>
