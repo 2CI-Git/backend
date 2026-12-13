@@ -3215,3 +3215,11 @@ dialog.confirm[open] {
   flex-basis: 100%;
   margin: 0;
 }
+
+/* ---------- Open the app from the sign-in email ---------- */
+
+.open-app-btn {
+  margin-top: 28px;
+  width: 100%;
+  min-height: 48px;
+}
