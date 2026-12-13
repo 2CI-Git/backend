@@ -3198,3 +3198,11 @@ dialog.confirm[open] {
     font-size: 18px;
   }
 }
+
+/* ---------- Open the app from the sign-in email ---------- */
+
+.open-app-btn {
+  margin-top: 28px;
+  width: 100%;
+  min-height: 48px;
+}
