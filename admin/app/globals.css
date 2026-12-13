@@ -3071,3 +3071,130 @@ dialog.confirm[open] {
     box-shadow: 1px 0 0 var(--navy-06);
   }
 }
+
+/* ---------- Public reading pages: privacy and support ---------- */
+
+.doc-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--parchment);
+}
+
+.doc-head {
+  background: var(--maroon);
+  /* Lines the logo up with the text column below. */
+  padding: 20px max(24px, calc((100% - 672px) / 2));
+}
+
+.doc-head img {
+  display: block;
+  width: 84px;
+  height: auto;
+}
+
+.doc {
+  flex: 1;
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 64px 24px 80px;
+  font-family: var(--font-text);
+  font-size: 18px;
+  line-height: 1.65;
+  color: var(--navy);
+}
+
+.doc h1 {
+  margin: 6px 0 8px;
+  font-family: var(--font-display);
+  font-size: 40px;
+  line-height: 1.15;
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.doc h2 {
+  margin: 44px 0 12px;
+  font-family: var(--font-display);
+  font-size: 22px;
+  line-height: 1.3;
+  font-weight: 700;
+}
+
+.doc h3 {
+  margin: 28px 0 6px;
+  font-family: var(--font-display);
+  font-size: 17px;
+  line-height: 1.35;
+  font-weight: 600;
+}
+
+.doc p {
+  margin: 0 0 14px;
+}
+
+.doc ul {
+  margin: 0 0 14px;
+  padding-left: 22px;
+}
+
+.doc li {
+  margin-bottom: 10px;
+}
+
+.doc a {
+  color: var(--maroon);
+  text-underline-offset: 3px;
+}
+
+.doc-date {
+  font-size: 15px;
+  color: var(--navy-55);
+}
+
+.doc-lede {
+  font-size: 20px;
+  color: var(--navy-70);
+  margin-top: 20px !important;
+}
+
+.doc-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  justify-content: center;
+  padding: 24px;
+  border-top: 1px solid var(--navy-12);
+  font-family: var(--font-display);
+  font-size: 13px;
+  color: var(--navy-55);
+}
+
+.doc-foot a {
+  color: var(--navy-70);
+  text-decoration: none;
+}
+
+.doc-foot a:hover {
+  color: var(--maroon);
+}
+
+@media (max-width: 640px) {
+  .doc-head {
+    padding: 16px 20px;
+  }
+
+  .doc {
+    padding: 40px 20px 64px;
+    font-size: 17px;
+  }
+
+  .doc h1 {
+    font-size: 32px;
+  }
+
+  .doc-lede {
+    font-size: 18px;
+  }
+}
