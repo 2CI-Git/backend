@@ -1,0 +1,25 @@
+{{ if eq .RedirectTo "twoci://auth-callback" }}<!doctype html>
+<html><body style="margin:0;background:#F8F3EA;padding:32px 16px;font-family:Georgia,'Source Serif 4',serif;color:#18233F">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:14px;border:1px solid rgba(24,35,63,0.12)">
+<tr><td style="padding:32px 32px 8px;font-family:Montserrat,'Helvetica Neue',Arial,sans-serif;font-size:12px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#70193D">The Second Circle Institute</td></tr>
+<tr><td style="padding:8px 32px 0;font-family:Montserrat,'Helvetica Neue',Arial,sans-serif;font-size:22px;font-weight:700;line-height:1.3">Your sign-in code</td></tr>
+<tr><td style="padding:12px 32px 0;font-size:16px;line-height:1.6">Type this code in the 2CI app on your iPhone. It works once, even if you&rsquo;re reading this on a computer.</td></tr>
+<tr><td style="padding:20px 32px 0">
+<div style="background:#F8F3EA;border-radius:10px;padding:18px 0 18px 0.32em;text-align:center;font-family:Montserrat,'Helvetica Neue',Arial,sans-serif;font-size:34px;font-weight:700;letter-spacing:0.32em;color:#18233F">{{ .Token }}</div>
+</td></tr>
+<tr><td style="padding:28px 32px 0;font-size:16px;line-height:1.6">Reading this on your iPhone? Skip the typing.</td></tr>
+<tr><td style="padding:14px 32px 0"><a href="https://admin.the2ci.com/open-app?token_hash={{ .TokenHash }}&amp;type=email" style="display:inline-block;background:#70193D;color:#ffffff;text-decoration:none;font-family:Montserrat,'Helvetica Neue',Arial,sans-serif;font-size:15px;font-weight:700;padding:14px 24px;border-radius:999px">Open 2CI and sign in</a></td></tr>
+<tr><td style="padding:24px 32px 32px;font-size:14px;line-height:1.6;color:rgba(24,35,63,0.6)">If you didn&rsquo;t ask to sign in, you can ignore this email. Nobody gets in without this code.</td></tr>
+</table></td></tr></table>
+</body></html>{{ else }}<!doctype html>
+<html><body style="margin:0;background:#F8F3EA;padding:32px 16px;font-family:Georgia,'Source Serif 4',serif;color:#18233F">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:14px;border:1px solid rgba(24,35,63,0.12)">
+<tr><td style="padding:32px 32px 8px;font-family:Montserrat,'Helvetica Neue',Arial,sans-serif;font-size:12px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#70193D">The Second Circle Institute</td></tr>
+<tr><td style="padding:8px 32px 0;font-family:Montserrat,'Helvetica Neue',Arial,sans-serif;font-size:22px;font-weight:700;line-height:1.3">Sign in to 2CI</td></tr>
+<tr><td style="padding:12px 32px 0;font-size:16px;line-height:1.6">Use the button to finish signing in. It works once.</td></tr>
+<tr><td style="padding:24px 32px 0"><a href="{{ .ConfirmationURL }}" style="display:inline-block;background:#70193D;color:#ffffff;text-decoration:none;font-family:Montserrat,'Helvetica Neue',Arial,sans-serif;font-size:15px;font-weight:700;padding:14px 24px;border-radius:999px">Sign in</a></td></tr>
+<tr><td style="padding:24px 32px 32px;font-size:14px;line-height:1.6;color:rgba(24,35,63,0.6)">If you didn&rsquo;t ask to sign in, you can ignore this email.</td></tr>
+</table></td></tr></table>
+</body></html>{{ end }}
