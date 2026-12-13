@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/admin";
 import { getCohorts, getMember, getPickLists } from "@/lib/data";
-import { Avatar } from "@/components/avatar";
+import { PhotoEditor } from "./photo-editor";
 import { ACCESS_LABEL, ROLE_LABEL } from "@/lib/types";
 import { formatDate, timeAgo } from "@/lib/format";
 import { MemberForm } from "../member-form";
@@ -40,8 +40,7 @@ export default async function MemberPage({ params, searchParams }: PageProps<"/m
         ← Members
       </Link>
       <header className="page-head">
-        <div className="who" style={{ gap: 18 }}>
-          <Avatar name={member.name} url={member.avatar_url} size="lg" />
+        <PhotoEditor id={member.id} name={member.name} url={member.avatar_url}>
           <div>
             <h1>{member.name}</h1>
             <div className="who" style={{ gap: 10, marginTop: 8, flexWrap: "wrap" }}>
@@ -50,7 +49,7 @@ export default async function MemberPage({ params, searchParams }: PageProps<"/m
               <span className="muted small">{accessNote}</span>
             </div>
           </div>
-        </div>
+        </PhotoEditor>
         <MemberActions
           id={member.id}
           name={member.name}

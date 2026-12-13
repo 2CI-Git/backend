@@ -820,6 +820,67 @@ fieldset.bare legend {
   font-size: 20px;
 }
 
+/* ---------- Member photo (member page header) ---------- */
+
+.photo-editor {
+  gap: 18px;
+  align-items: flex-start;
+}
+
+.photo-editor-face {
+  position: relative;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+}
+
+.photo-editor-face:disabled {
+  cursor: default;
+}
+
+.photo-editor-scrim {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgba(112, 25, 61, 0.9);
+  color: var(--white);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  opacity: 0;
+  transition: opacity 160ms var(--ease);
+}
+
+.photo-editor-face:hover .photo-editor-scrim,
+.photo-editor-face:focus-visible .photo-editor-scrim,
+.photo-editor-face.is-busy .photo-editor-scrim {
+  opacity: 1;
+}
+
+.photo-editor-body {
+  min-width: 0;
+}
+
+.photo-editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0;
+  margin: 8px 0 0 -14px;
+}
+
+.photo-editor-status {
+  padding-left: 6px;
+}
+
+.photo-editor-error {
+  color: var(--maroon);
+  font-weight: 600;
+}
+
 /* ---------- Tables ---------- */
 
 .table-wrap {
