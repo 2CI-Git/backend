@@ -52,12 +52,15 @@ export function confirmationEmail(name: string, email: string, link: string) {
   return { subject, text, html };
 }
 
+/** 2CI on the App Store (Apple ID 6842574162). Unlisted: only this link finds it. */
+export const APP_STORE_URL = "https://apps.apple.com/app/id6842574162";
+
 /** The invite for a demo guest: a friend Mark lets into the sample network. */
 export function demoGuestEmail(name: string, email: string, inviterFirst: string) {
   const first = name.split(" ")[0] || "there";
   const subject = `${inviterFirst} invited you to try the 2CI app`;
   const steps = [
-    `Get the 2CI app from the link ${inviterFirst} sends you.`,
+    "Get the 2CI app from the App Store with the button above.",
     `Open it, enter ${email}, and tap Email me a code.`,
     "Type the 6-digit code from that email into the app.",
   ];
@@ -66,7 +69,9 @@ export function demoGuestEmail(name: string, email: string, inviterFirst: string
     "",
     `${inviterFirst} invited you to try 2CI, the private app for The Second Circle Institute network. You'll see a sample network of made-up members, posts, and events, so look around and try anything.`,
     "",
-    ...steps.map((s, i) => `${i + 1}. ${s}`),
+    `Get the app: ${APP_STORE_URL}`,
+    "",
+    ...steps.map((s, i) => `${i + 1}. ${s}`.replace("with the button above", "with the link above")),
     "",
     "The sample network resets every night, so anything you post is cleared by morning.",
     "",
@@ -79,6 +84,7 @@ export function demoGuestEmail(name: string, email: string, inviterFirst: string
 <tr><td style="padding:32px 32px 8px;font-family:Montserrat,'Helvetica Neue',Arial,sans-serif;font-size:12px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#70193D">The Second Circle Institute</td></tr>
 <tr><td style="padding:8px 32px 0;font-family:Montserrat,'Helvetica Neue',Arial,sans-serif;font-size:22px;font-weight:700;line-height:1.3">${esc(inviterFirst)} invited you to try the 2CI app</td></tr>
 <tr><td style="padding:16px 32px 0;font-size:16px;line-height:1.6">Hi ${esc(first)}, 2CI is the private app for The Second Circle Institute network. You&rsquo;ll see a sample network of made-up members, posts, and events, so look around and try anything.</td></tr>
+<tr><td style="padding:24px 32px 8px"><a href="${APP_STORE_URL}" style="display:inline-block;background:#70193D;color:#ffffff;text-decoration:none;font-family:Montserrat,'Helvetica Neue',Arial,sans-serif;font-size:15px;font-weight:700;padding:14px 24px;border-radius:999px">Get the 2CI app</a></td></tr>
 <tr><td style="padding:16px 32px 0;font-size:16px;line-height:1.6"><ol style="margin:0;padding-left:22px">${steps.map((s) => `<li style="margin:0 0 8px">${esc(s)}</li>`).join("")}</ol></td></tr>
 <tr><td style="padding:16px 32px 32px;font-size:14px;line-height:1.6;color:rgba(24,35,63,0.6)">The sample network resets every night, so anything you post is cleared by morning.</td></tr>
 </table></td></tr></table>
