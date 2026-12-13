@@ -24,7 +24,8 @@ type OutboxRow = {
     | "one_on_ones"
     | "event_reminders"
     | "polls"
-    | "new_members";
+    | "new_members"
+    | "what_you_missed";
   title: string;
   body: string;
   post_id: string | null;
@@ -224,7 +225,7 @@ export async function drainPushQueue(db: SupabaseClient, config: Config): Promis
           await db
             .from("push_outbox")
             // A retry stays claimed, so the next try waits the database's two minutes.
-            .update(retry ? { last_error: lastError } : { sent_at: new Date().toISOString(), last_error: lastError })
+            .update(retry ? { last_error: lastError } : { sent_at: new Date().toISOString(), last_error: lastError, delivered })
             .eq("id", row.id);
         }),
       );

@@ -240,16 +240,20 @@ export async function saveOneOnOneSettings(_: OneOnOneState, form: FormData): Pr
   const { db } = await requireAdmin();
   const url = readUrl(String(form.get("booking_url") ?? ""));
   const days = Number(form.get("nudge_days"));
+  const missedDays = Number(form.get("missed_days"));
   if (!url || !/^https:\/\/calendly\.com\//i.test(url)) return { error: "Use the Calendly link for the session, like calendly.com/you/2ci-coaching-session." };
   if (!Number.isInteger(days) || days < 0 || days > 365) return { error: "Pick a number of days from 0 to 365." };
+  if (!Number.isInteger(missedDays) || missedDays < 0 || missedDays > 365) return { error: "Pick a number of days from 0 to 365 for What you missed." };
   const now = new Date().toISOString();
   const { error } = await db.from("app_settings").upsert([
     { key: "one_on_one_booking_url", value: url.replace(/\/$/, ""), updated_at: now },
     { key: "one_on_one_nudge_days", value: days, updated_at: now },
+    { key: "what_you_missed_days", value: missedDays, updated_at: now },
   ]);
   if (error) return { error: "Couldn't save. Try again in a moment." };
   revalidatePath("/events");
-  return { ok: days === 0 ? "Saved. Nudges are off." : "Saved." };
+  const off = [days === 0 && "1:1 nudges", missedDays === 0 && "What you missed"].filter(Boolean);
+  return { ok: off.length ? `Saved. ${off.join(" and ")} ${off.length > 1 ? "are" : "is"} off.` : "Saved." };
 }
 
 export async function syncCalendlyNow(_: OneOnOneState): Promise<OneOnOneState> {

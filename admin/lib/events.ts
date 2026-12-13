@@ -67,12 +67,16 @@ export async function getSeries({ db }: Admin): Promise<SeriesRow[]> {
   return (data ?? []) as SeriesRow[];
 }
 
-export type OneOnOneSettings = { bookingUrl: string; nudgeDays: number };
+export type OneOnOneSettings = { bookingUrl: string; nudgeDays: number; missedDays: number };
 
 export async function getOneOnOneSettings({ db }: Admin): Promise<OneOnOneSettings> {
-  const { data } = await db.from("app_settings").select("key, value").in("key", ["one_on_one_booking_url", "one_on_one_nudge_days"]);
+  const { data } = await db.from("app_settings").select("key, value").in("key", ["one_on_one_booking_url", "one_on_one_nudge_days", "what_you_missed_days"]);
   const value = (key: string) => data?.find((r) => r.key === key)?.value;
-  return { bookingUrl: String(value("one_on_one_booking_url") ?? ""), nudgeDays: Number(value("one_on_one_nudge_days") ?? 90) };
+  return {
+    bookingUrl: String(value("one_on_one_booking_url") ?? ""),
+    nudgeDays: Number(value("one_on_one_nudge_days") ?? 90),
+    missedDays: Number(value("what_you_missed_days") ?? 14),
+  };
 }
 
 export type OneOnOneRow = { calendly_uri: string; starts_at: string; status: string; member: { id: string; name: string } | null };

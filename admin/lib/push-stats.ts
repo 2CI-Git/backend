@@ -16,6 +16,7 @@ const LABELS: Record<string, string> = {
   event_reminders: "Event reminders",
   polls: "Find a time",
   new_members: "New members",
+  what_you_missed: "What you missed",
   one_on_ones: "1:1 nudges",
 };
 
