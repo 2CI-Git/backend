@@ -27,8 +27,8 @@ export default function SupportPage() {
       <h3>How do I get into the app?</h3>
       <p>
         2CI is invite-only. Members and Council are invited when they join a cohort. Sign in with the email address
-        2CI has on file for you, and we&rsquo;ll send you a link. If the link doesn&rsquo;t arrive, check your spam
-        folder, then email us.
+        2CI has on file for you, and we&rsquo;ll email you a 6-digit code to type in. You can also tap the link in
+        that email on your iPhone. If the email doesn&rsquo;t arrive, check your spam folder, then email us.
       </p>
       <h3>I&rsquo;m not getting notifications.</h3>
       <p>
