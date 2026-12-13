@@ -3,6 +3,7 @@ import { Avatar } from "@/components/avatar";
 import { WauChart } from "@/components/wau-chart";
 import { formatDate, formatWhen, plural } from "@/lib/format";
 import { SampleReset } from "./sample-reset";
+import { DemoGuests, type DemoGuest } from "./demo-guests";
 import type { RosterRow } from "@/lib/data";
 import { ACTION_LABEL, TRACKED_ACTIONS, type ActionTally, type Metrics } from "@/lib/metrics";
 import type { PushStat } from "@/lib/push-stats";
@@ -34,6 +35,7 @@ export function Overview({
   metrics: m,
   pushes,
   sample,
+  guests,
 }: {
   firstName: string;
   roster: RosterRow[];
@@ -41,6 +43,8 @@ export function Overview({
   pushes: PushStat[] | null;
   /** null until migration 0021 is applied. */
   sample: { ranAt: string | null; source: string | null } | null;
+  /** null until migration 0022 is applied. */
+  guests: DemoGuest[] | null;
 }) {
   const count = (s: string) => roster.filter((r) => r.access === s).length;
 
@@ -375,7 +379,7 @@ export function Overview({
         <div className="section-head">
           <div>
             <h2>Sample network</h2>
-            <p>The made-up members that Apple&rsquo;s reviewer and your demo sign-in see. Real members never see them.</p>
+            <p>The made-up members that Apple&rsquo;s reviewer and your guests see. Real members never see them, and never see your guests.</p>
           </div>
         </div>
         <div className="card card-pad sample-reset">
@@ -388,6 +392,7 @@ export function Overview({
           </p>
           <SampleReset />
         </div>
+        {guests !== null && <DemoGuests guests={guests} />}
       </section>
     </>
   );
