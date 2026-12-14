@@ -29,6 +29,7 @@ export function AnnouncementForm({
   action,
   initial,
   cohorts,
+  councilId,
   reach,
   author,
   savedNotice,
@@ -36,6 +37,8 @@ export function AnnouncementForm({
   action: (state: AnnouncementState, form: FormData) => Promise<AnnouncementState>;
   initial: AnnouncementValues;
   cohorts: Cohort[];
+  /** The Council's space (0023), or null before it exists. */
+  councilId: string | null;
   reach: Record<string, Reach>;
   author: { name: string; avatarUrl: string | null };
   savedNotice?: string;
@@ -53,8 +56,11 @@ export function AnnouncementForm({
   const err = state.fieldErrors ?? {};
 
   const cohort = cohorts.find((c) => c.id === audience) ?? null;
+  const isCouncil = !!councilId && audience === councilId;
   const audienceReach = reach[audience || "all"] ?? { members: 0, phones: 0 };
-  const audienceName = cohort ? `Cohort ${cohort.number}` : "everyone";
+  // "Cohort 3" or "the Council"; null for the main feed.
+  const spaceName = isCouncil ? "the Council" : cohort ? `Cohort ${cohort.number}` : null;
+  const audienceName = spaceName ?? "everyone";
 
   // Submit with the button that was pressed, and keep what was typed if
   // validation fails (React would otherwise reset the form).
@@ -150,6 +156,7 @@ export function AnnouncementForm({
           <label htmlFor="audience">Goes to</label>
           <select className="select" {...fieldProps("audience")} value={audience} onChange={(e) => setAudience(e.target.value)}>
             <option value="">Everyone in the network</option>
+            {councilId && <option value={councilId}>The Council only</option>}
             {cohorts.map((c) => (
               <option key={c.id} value={c.id}>
                 Cohort {c.number} only · {c.city ?? c.name}
@@ -158,9 +165,11 @@ export function AnnouncementForm({
           </select>
           {fieldNote(
             "audience",
-            cohort
-              ? `Posts in Cohort ${cohort.number}'s private space. Only they see it or get notified.`
-              : "Posts at the top of the main feed for every member.",
+            isCouncil
+              ? "Posts in the Council's private space. Only Council members see it or get notified."
+              : cohort
+                ? `Posts in Cohort ${cohort.number}'s private space. Only they see it or get notified.`
+                : "Posts at the top of the main feed for every member.",
           )}
         </div>
 
@@ -223,7 +232,7 @@ export function AnnouncementForm({
           <div className="confirm-body">
             <h2 id="confirm-send-title">Send to {audienceName} now?</h2>
             <p>
-              “{title.trim() || "Untitled"}” posts to {cohort ? `Cohort ${cohort.number}'s space` : "the feed"} for{" "}
+              “{title.trim() || "Untitled"}” posts to {isCouncil ? "the Council's space" : cohort ? `Cohort ${cohort.number}'s space` : "the feed"} for{" "}
               {plural(audienceReach.members, "member")}, and phones with notifications on get it right away. You can
               remove the post later, but not unsend the notification.
             </p>
@@ -242,8 +251,8 @@ export function AnnouncementForm({
       <Preview
         title={title}
         body={body}
-        cohortLabel={cohort ? `Cohort ${cohort.number} only` : null}
-        cohortNumber={cohort?.number ?? null}
+        cohortLabel={isCouncil ? "Council only" : cohort ? `Cohort ${cohort.number} only` : null}
+        pushPlace={isCouncil ? "the Council" : cohort ? `Cohort ${cohort.number}` : null}
         postType={postType}
         author={author}
       />
@@ -255,22 +264,23 @@ function Preview({
   title,
   body,
   cohortLabel,
-  cohortNumber,
+  pushPlace,
   postType,
   author,
 }: {
   title: string;
   body: string;
   cohortLabel: string | null;
-  cohortNumber: number | null;
+  /** "Cohort 3" or "the Council", as the push title says it. */
+  pushPlace: string | null;
   postType: PostType;
   author: { name: string; avatarUrl: string | null };
 }) {
   const shownTitle = title.trim() || "Your headline";
   const shownBody = body.trim() || "Your message";
-  // Mirrors the database's push wording (0008).
+  // Mirrors the database's push wording (0023).
   const lockTitle =
-    postType === "announcement" ? shownTitle : cohortNumber ? `${author.name} in Cohort ${cohortNumber}` : `${author.name} posted`;
+    postType === "announcement" ? shownTitle : pushPlace ? `${author.name} in ${pushPlace}` : `${author.name} posted`;
   const lockBody = postType === "announcement" ? shownBody : shownTitle;
   return (
     <aside className="preview" aria-label="Preview">
@@ -288,7 +298,7 @@ function Preview({
         </div>
       </div>
 
-      <p className="preview-label">In the {cohortLabel ? "cohort space" : "feed"}</p>
+      <p className="preview-label">In the {pushPlace === "the Council" ? "Council space" : cohortLabel ? "cohort space" : "feed"}</p>
       <article className="app-card">
         <div className="app-card-head">
           <span className="app-avatar">{author.avatarUrl ? <img src={author.avatarUrl} alt="" /> : initials(author.name)}</span>

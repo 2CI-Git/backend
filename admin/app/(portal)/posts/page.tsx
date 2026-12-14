@@ -4,7 +4,7 @@ import { requireAdmin } from "@/lib/admin";
 import { getPosts } from "@/lib/data";
 import { Avatar } from "@/components/avatar";
 import { ConfirmButton } from "@/components/confirm-button";
-import { plural, timeAgo } from "@/lib/format";
+import { plural, spaceOnly, timeAgo } from "@/lib/format";
 import { deletePost, deleteReply } from "./actions";
 import { ReplyForm } from "./reply-form";
 
@@ -19,9 +19,9 @@ export default async function PostsPage() {
       <header className="page-head">
         <div>
           <p className="eyebrow">Posts</p>
-          <h1>Feed and cohort posts</h1>
+          <h1>Feed, cohort, and Council posts</h1>
           <p className="lede">
-            Everything members have posted, newest first, including private cohort posts. Remove anything that
+            Everything members have posted, newest first, including private cohort and Council posts. Remove anything that
             doesn&rsquo;t belong.
           </p>
         </div>
@@ -54,7 +54,7 @@ export default async function PostsPage() {
                   </div>
                   <div className="form-actions" style={{ flexWrap: "nowrap" }}>
                     <span className={`scope${post.cohort ? " scope-cohort" : ""}`}>
-                      {post.cohort ? `Cohort ${post.cohort.number} only` : post.type === "announcement" ? "Announcement" : "Main feed"}
+                      {post.cohort ? spaceOnly(post.cohort) : post.type === "announcement" ? "Announcement" : "Main feed"}
                     </span>
                     <ConfirmButton
                       title="Remove this post?"

@@ -143,3 +143,8 @@ export function formatEventWhen(iso: string, timeZone: string, allDay = false, e
   const short = EVENT_ZONES.find((z) => z.id === timeZone)?.short ?? "";
   return `${day} · ${time}${short ? ` ${short}` : ""}`;
 }
+
+/** The label for a post's private space: "Cohort 3 only" or "Council only" (0023). */
+export function spaceOnly(space: { number: number | null; kind?: string | null }): string {
+  return space.kind === "council" ? "Council only" : `Cohort ${space.number} only`;
+}

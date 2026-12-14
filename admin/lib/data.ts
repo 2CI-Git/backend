@@ -118,9 +118,16 @@ export async function getCohorts({ db }: Admin): Promise<Cohort[]> {
     .from("cohorts")
     .select("id, number, name, city, starts_on, ends_on, status, emoji")
     .eq("is_sample", false)
+    .eq("kind", "cohort")
     .order("number");
   if (error) throw error;
   return (data ?? []) as Cohort[];
+}
+
+/** The Council's private space (0023): a cohorts row with kind "council". Null if it isn't there. */
+export async function getCouncilId({ db }: Admin): Promise<string | null> {
+  const { data } = await db.from("cohorts").select("id").eq("kind", "council").eq("is_sample", false).maybeSingle();
+  return (data?.id as string | undefined) ?? null;
 }
 
 export type PickOption = { id: string; name: string; sort_order: number; is_active: boolean; count: number };
@@ -160,7 +167,7 @@ export type PostRow = {
   body: string;
   created_at: string;
   author: { id: string; name: string; avatar_url: string } | null;
-  cohort: { number: number; name: string } | null;
+  cohort: { number: number | null; name: string; kind: string } | null;
   replies: { id: string; body: string; created_at: string; author: { id: string; name: string } | null }[];
 };
 
@@ -168,7 +175,7 @@ export async function getPosts({ db }: Admin, limit = 50): Promise<PostRow[]> {
   const { data, error } = await db
     .from("feed_posts")
     .select(
-      "id, type, title, body, created_at, author:member_profiles!feed_posts_author_profile_id_fkey!inner(id, name, avatar_url, is_sample), cohort:cohorts(number, name), replies:feed_replies(id, body, created_at, author:member_profiles(id, name))",
+      "id, type, title, body, created_at, author:member_profiles!feed_posts_author_profile_id_fkey!inner(id, name, avatar_url, is_sample), cohort:cohorts(number, name, kind), replies:feed_replies(id, body, created_at, author:member_profiles(id, name))",
     )
     .eq("author.is_sample", false)
     .order("created_at", { ascending: false })
@@ -240,11 +247,11 @@ export type AnnouncementRow = {
   post_id: string | null;
   created_at: string;
   updated_at: string;
-  cohort: { number: number; name: string; city: string | null } | null;
+  cohort: { number: number | null; name: string; city: string | null; kind: string } | null;
 };
 
 const ANNOUNCEMENT_COLUMNS =
-  "id, title, body, cohort_id, post_type, status, send_at, sent_at, post_id, created_at, updated_at, cohort:cohorts(number, name, city)";
+  "id, title, body, cohort_id, post_type, status, send_at, sent_at, post_id, created_at, updated_at, cohort:cohorts(number, name, city, kind)";
 
 /** All announcements, or null when the table isn't there yet (0005 not applied). */
 export async function getAnnouncements({ db }: Admin): Promise<AnnouncementRow[] | null> {
@@ -264,10 +271,12 @@ export async function getAnnouncement({ db }: Admin, id: string): Promise<Announ
 /** Who an announcement would reach: active members, and how many have a phone set up for notifications. */
 export type Reach = { members: number; phones: number };
 
-export async function getAudienceReach({ db, profileId }: Admin): Promise<Record<string, Reach>> {
-  const [{ data: members, error }, { data: tokens }] = await Promise.all([
-    db.from("member_profiles").select("id, member_cohorts(cohort_id)").eq("is_active", true).eq("is_sample", false).neq("id", profileId),
+export async function getAudienceReach(admin: Admin): Promise<Record<string, Reach>> {
+  const { db, profileId } = admin;
+  const [{ data: members, error }, { data: tokens }, councilId] = await Promise.all([
+    db.from("member_profiles").select("id, role, member_cohorts(cohort_id)").eq("is_active", true).eq("is_sample", false).neq("id", profileId),
     db.from("device_tokens").select("member_profile_id"),
+    getCouncilId(admin),
   ]);
   if (error) throw error;
   const withPhone = new Set((tokens ?? []).map((t) => t.member_profile_id as string));
@@ -276,10 +285,13 @@ export async function getAudienceReach({ db, profileId }: Admin): Promise<Record
     const has = withPhone.has(m.id) ? 1 : 0;
     reach.all.members += 1;
     reach.all.phones += has;
-    for (const { cohort_id } of (m.member_cohorts ?? []) as { cohort_id: string }[]) {
-      reach[cohort_id] ??= { members: 0, phones: 0 };
-      reach[cohort_id].members += 1;
-      reach[cohort_id].phones += has;
+    const spaces = ((m.member_cohorts ?? []) as { cohort_id: string }[]).map((c) => c.cohort_id);
+    // The Council is everyone with the council role (0023).
+    if (councilId && m.role === "council") spaces.push(councilId);
+    for (const id of spaces) {
+      reach[id] ??= { members: 0, phones: 0 };
+      reach[id].members += 1;
+      reach[id].phones += has;
     }
   }
   return reach;

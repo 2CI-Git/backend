@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { AnnouncementRow } from "@/lib/data";
 import { POST_TYPE_LABEL } from "@/lib/types";
+import { spaceOnly } from "@/lib/format";
 
 export function AnnouncementGroup({ title, rows, when }: { title: string; rows: AnnouncementRow[]; when: (r: AnnouncementRow) => string }) {
   if (rows.length === 0) return null;
@@ -19,7 +20,7 @@ export function AnnouncementGroup({ title, rows, when }: { title: string; rows: 
             <div className="announcement-meta">
               {r.post_type !== "announcement" && <span className="scope">{POST_TYPE_LABEL[r.post_type]}</span>}
               <span className={`scope${r.cohort ? " scope-cohort" : ""}`}>
-                {r.cohort ? `Cohort ${r.cohort.number} only` : "Everyone"}
+                {r.cohort ? spaceOnly(r.cohort) : "Everyone"}
               </span>
               <span className="muted small">{when(r)}</span>
             </div>
