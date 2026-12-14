@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/admin";
-import { getAnnouncement, getAudienceReach, getCohorts } from "@/lib/data";
-import { formatWhen, isoToEasternInput } from "@/lib/format";
+import { getAnnouncement, getAudienceReach, getCohorts, getCouncilId } from "@/lib/data";
+import { formatWhen, isoToEasternInput, spaceOnly } from "@/lib/format";
 import { ConfirmButton } from "@/components/confirm-button";
 import { AnnouncementForm } from "../announcement-form";
 import { deleteAnnouncement, saveAnnouncement, unscheduleAnnouncement } from "../actions";
@@ -18,15 +18,16 @@ export default async function AnnouncementPage({ params, searchParams }: PagePro
   const query = await searchParams;
   if (!UUID.test(id)) notFound();
 
-  const [a, cohorts, reach, me] = await Promise.all([
+  const [a, cohorts, reach, councilId, me] = await Promise.all([
     getAnnouncement(admin, id),
     getCohorts(admin),
     getAudienceReach(admin),
+    getCouncilId(admin),
     admin.db.from("member_profiles").select("avatar_url").eq("id", admin.profileId).maybeSingle(),
   ]);
   if (!a) notFound();
 
-  const audience = a.cohort ? `Cohort ${a.cohort.number} only` : "Everyone";
+  const audience = a.cohort ? spaceOnly(a.cohort) : "Everyone";
 
   if (a.status === "sent") {
     return (
@@ -102,6 +103,7 @@ export default async function AnnouncementPage({ params, searchParams }: PagePro
           scheduled: isScheduled || Boolean(a.send_at),
         }}
         cohorts={cohorts}
+        councilId={councilId}
         reach={reach}
         author={{ name: admin.name, avatarUrl: (me.data?.avatar_url as string) || null }}
         savedNotice={query.saved ? "Draft saved." : undefined}
