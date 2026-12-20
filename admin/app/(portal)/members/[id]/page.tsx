@@ -10,6 +10,8 @@ import { MemberForm } from "../member-form";
 import { updateMember } from "../actions";
 import { MemberActions } from "./member-actions";
 import { ExtraEmails, type ExtraEmail } from "./extra-emails";
+import { ActivityPanel } from "./activity-panel";
+import { getActivity } from "@/lib/activity";
 
 export const metadata: Metadata = { title: "Member" };
 
@@ -26,6 +28,8 @@ export default async function MemberPage({ params, searchParams }: PageProps<"/m
     admin.db.from("member_emails").select("id, email, confirmed_at").eq("member_profile_id", id).order("created_at"),
   ]);
   if (!member) notFound();
+  const showActivity = member.access === "invited" || member.access === "joined";
+  const activity = showActivity ? (await getActivity(admin, [member], 28, member.id))[0] : null;
 
   const accessNote = {
     "not-invited": member.is_active ? "Nothing sent yet" : "Hidden from the app until you invite them",
@@ -65,6 +69,8 @@ export default async function MemberPage({ params, searchParams }: PageProps<"/m
           They&rsquo;ve signed in but haven&rsquo;t finished confirming their profile in the app.
         </div>
       )}
+
+      {activity && <ActivityPanel a={activity} firstName={member.name.split(" ")[0]} />}
 
       <MemberForm
         key={member.id}

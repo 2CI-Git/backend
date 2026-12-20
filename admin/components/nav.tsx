@@ -5,6 +5,11 @@ import { usePathname } from "next/navigation";
 
 const ICONS: Record<string, React.ReactNode> = {
   overview: <path d="M3 12h4l3-8 4 16 3-8h4" />,
+  activity: (
+    <>
+      <path d="M4 20V10M9 20V4M14 20v-7M19 20v-11" />
+    </>
+  ),
   members: (
     <>
       <circle cx="9" cy="8" r="3.5" />
@@ -55,6 +60,7 @@ const ICONS: Record<string, React.ReactNode> = {
 
 const ITEMS = [
   { href: "/", label: "Overview", icon: "overview" },
+  { href: "/activity", label: "Activity", icon: "activity" },
   { href: "/members", label: "Members", icon: "members" },
   { href: "/cohorts", label: "Cohorts", icon: "cohorts" },
   { href: "/events", label: "Events", icon: "events" },
