@@ -1,7 +1,7 @@
 "use client";
 
 import { startTransition, useActionState, useRef, useState, type FormEvent } from "react";
-import type { AnnouncementState } from "./actions";
+import type { AnnouncementState } from "./compose-actions";
 import type { Reach } from "@/lib/data";
 import type { Cohort } from "@/lib/types";
 import { initials, plural } from "@/lib/format";

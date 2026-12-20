@@ -14,6 +14,9 @@ import {
   type WindowDays,
 } from "@/lib/activity";
 import { todayInNewYork } from "@/lib/metrics";
+import { SectionHeader } from "@/components/section-header";
+import { MEMBER_TABS } from "@/components/page-tabs";
+import { MEMBERS_TITLE } from "../shared";
 
 export const SORTS = ["status", "name", "last", "days", "visits", "read", "profiles", "posted", "rsvps"] as const;
 export type SortKey = (typeof SORTS)[number];
@@ -43,7 +46,7 @@ function sortRows(rows: MemberActivity[], sort: SortKey) {
   });
 }
 
-function lastVisitText(day: string | null, today: string) {
+export function lastVisitText(day: string | null, today: string) {
   if (!day) return null;
   const ago = Math.round((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${day}T12:00:00Z`)) / 86_400_000);
   if (ago === 0) return "Today";
@@ -86,7 +89,7 @@ export function ActivityView({
     if (s !== "status") q.set("sort", s);
     if (st) q.set("state", st);
     const qs = q.toString();
-    return `/activity${qs ? `?${qs}` : ""}`;
+    return `/members/activity${qs ? `?${qs}` : ""}`;
   };
 
   const th = (k: SortKey, children: React.ReactNode, className?: string) => (
@@ -99,20 +102,22 @@ export function ActivityView({
 
   return (
     <>
-      <header className="page-head">
-        <div>
-          <p className="eyebrow">Activity</p>
-          <h1>Who&rsquo;s in the app</h1>
-          <p className="lede">Everyone you&rsquo;ve invited, one row each: when they last visited, how often they come back, and what they do there.</p>
-        </div>
-        <nav className="segmented" aria-label="Time window">
-          {WINDOWS.map((w) => (
-            <Link key={w} href={href({ days: w })} aria-current={days === w ? "true" : undefined} scroll={false}>
-              {WINDOW_LABEL[w]}
-            </Link>
-          ))}
-        </nav>
-      </header>
+      <SectionHeader
+        eyebrow="Members"
+        title={MEMBERS_TITLE}
+        lede="Everyone you’ve invited, one row each: when they last visited, how often they come back, and what they do there."
+        actions={
+          <nav className="segmented" aria-label="Time window">
+            {WINDOWS.map((w) => (
+              <Link key={w} href={href({ days: w })} aria-current={days === w ? "true" : undefined} scroll={false}>
+                {WINDOW_LABEL[w]}
+              </Link>
+            ))}
+          </nav>
+        }
+        tabs={MEMBER_TABS()}
+        current="activity"
+      />
 
       <div className="card">
         <div className="toolbar">

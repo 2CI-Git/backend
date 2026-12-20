@@ -16,7 +16,7 @@ export async function resetSampleNetwork(): Promise<{ error?: string }> {
   const { db, profileId } = await requireAdmin();
   const { error } = await db.rpc("reset_sample_network", { p_source: "portal", p_run_by: profileId });
   if (error) return { error: "The reset didn't run. The database update for it may not be applied yet." };
-  revalidatePath("/");
+  revalidatePath("/settings/sample");
   return {};
 }
 
@@ -84,7 +84,7 @@ export async function addDemoGuest(_: GuestState, form: FormData): Promise<Guest
 
   const first = adminName.split(" ")[0] || "Mark";
   const sent = await sendGuestInvite(name, email, first);
-  revalidatePath("/");
+  revalidatePath("/settings/sample");
   return sent
     ? { ok: `${name} is in, and the invite went to ${email}.`, sentAt: Date.now() }
     : {
@@ -124,6 +124,6 @@ export async function removeDemoGuest(id: string): Promise<{ error?: string }> {
     if (error) return { error: "Couldn't remove their login. Try again." };
   }
   await db.from("member_profiles").delete().eq("id", guest.id).eq("is_demo_guest", true);
-  revalidatePath("/");
+  revalidatePath("/settings/sample");
   return {};
 }

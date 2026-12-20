@@ -51,7 +51,7 @@ export async function saveCohort(id: string | null, _: CohortState, form: FormDa
     : await db.from("cohorts").insert(parsed.values);
   if (error) return { error: friendly(error) };
 
-  revalidatePath("/cohorts");
+  revalidatePath("/settings/cohorts");
   revalidatePath("/members");
   return { ok: id ? "Saved." : `Cohort ${parsed.values.number} added.` };
 }
