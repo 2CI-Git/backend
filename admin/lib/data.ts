@@ -161,22 +161,41 @@ export type PostRow = {
   created_at: string;
   author: { id: string; name: string; avatar_url: string } | null;
   cohort: { number: number; name: string } | null;
-  replies: { id: string; body: string; created_at: string; author: { id: string; name: string } | null }[];
+  replies: {
+    id: string;
+    body: string;
+    created_at: string;
+    author: { id: string; name: string } | null;
+    reactions?: ReactionRow[];
+  }[];
+  /** Missing until migration 0024 (reactions) is applied. */
+  reactions?: ReactionRow[];
 };
 
 export async function getPosts({ db }: Admin, limit = 50): Promise<PostRow[]> {
-  const { data, error } = await db
-    .from("feed_posts")
-    .select(
-      "id, type, title, body, created_at, author:member_profiles!feed_posts_author_profile_id_fkey!inner(id, name, avatar_url, is_sample), cohort:cohorts(number, name), replies:feed_replies(id, body, created_at, author:member_profiles(id, name))",
-    )
-    .eq("author.is_sample", false)
-    .order("created_at", { ascending: false })
-    .order("created_at", { referencedTable: "feed_replies", ascending: true })
-    .limit(limit);
+  const reactions = "reactions:feed_reactions(kind, created_at, member:member_profiles(name))";
+  const query = (withReactions: boolean) =>
+    db
+      .from("feed_posts")
+      .select(
+        "id, type, title, body, created_at, author:member_profiles!feed_posts_author_profile_id_fkey!inner(id, name, avatar_url, is_sample), cohort:cohorts(number, name), " +
+          `replies:feed_replies(id, body, created_at, author:member_profiles!feed_replies_author_profile_id_fkey(id, name)${withReactions ? `, ${reactions}` : ""})` +
+          (withReactions ? `, ${reactions}` : ""),
+      )
+      .eq("author.is_sample", false)
+      .order("created_at", { ascending: false })
+      .order("created_at", { referencedTable: "feed_replies", ascending: true })
+      .limit(limit);
+  let { data, error } = await query(true);
+  // Before migration 0024 there's no feed_reactions table to embed.
+  if (error && MISSING_RELATION.has(error.code)) ({ data, error } = await query(false));
   if (error) throw error;
   return (data ?? []) as unknown as PostRow[];
 }
+
+export type ReactionRow = { kind: string; created_at: string; member: { name: string } | null };
+
+const MISSING_RELATION = new Set(["PGRST200", "PGRST205", "42P01"]);
 
 export type FeedbackRow = {
   id: string;

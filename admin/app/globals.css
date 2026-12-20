@@ -1298,6 +1298,33 @@ details.edit:not([open]) > summary .when-open {
   color: var(--navy-70);
 }
 
+.reactions {
+  margin-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+
+.reaction-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--blue-tint);
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--navy);
+  font-variant-numeric: tabular-nums;
+  cursor: default;
+}
+
+.reply .reactions {
+  margin-top: 6px;
+}
+
 .reply-form {
   margin-top: 18px;
   display: flex;
