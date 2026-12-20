@@ -7,6 +7,7 @@ import { ConfirmButton } from "@/components/confirm-button";
 import { formatWhen, plural, timeAgo } from "@/lib/format";
 import { SectionHeader } from "@/components/section-header";
 import { PageTabs } from "@/components/page-tabs";
+import { Reactions } from "@/components/reactions";
 import { AnnouncementGroup } from "./announcement-list";
 import { deletePost, deleteReply } from "./actions";
 import { ReplyForm } from "./reply-form";
@@ -120,6 +121,7 @@ export default async function PostsPage({ searchParams }: PageProps<"/posts">) {
                 </div>
                 <h2 className="post-title">{post.title}</h2>
                 <p className="post-body">{post.body}</p>
+                <Reactions rows={post.reactions} />
                 {post.replies.length > 0 && (
                   <div className="replies">
                     {post.replies.map((r) => (
@@ -130,6 +132,7 @@ export default async function PostsPage({ searchParams }: PageProps<"/posts">) {
                           </strong>{" "}
                           <span className="muted small">{timeAgo(r.created_at)}</span>
                           <p>{r.body}</p>
+                          <Reactions rows={r.reactions} />
                         </div>
                         <ConfirmButton
                           className="btn btn-quiet btn-sm"

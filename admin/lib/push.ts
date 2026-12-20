@@ -25,7 +25,9 @@ type OutboxRow = {
     | "event_reminders"
     | "polls"
     | "new_members"
-    | "what_you_missed";
+    | "what_you_missed"
+    | "council_posts"
+    | "reactions";
   title: string;
   body: string;
   post_id: string | null;
