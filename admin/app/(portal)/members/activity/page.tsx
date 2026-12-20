@@ -6,7 +6,7 @@ import { ActivityView, SORTS, type SortKey } from "./view";
 
 export const metadata: Metadata = { title: "Activity" };
 
-export default async function ActivityPage({ searchParams }: PageProps<"/activity">) {
+export default async function ActivityPage({ searchParams }: PageProps<"/members/activity">) {
   const admin = await requireAdmin();
   const params = await searchParams;
   const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : "");

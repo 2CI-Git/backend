@@ -4,7 +4,12 @@ import { requireAdmin } from "@/lib/admin";
 import { getCohorts, getRoster } from "@/lib/data";
 import { Avatar } from "@/components/avatar";
 import { ACCESS_LABEL, ROLE_LABEL, ROLES, type AccessStatus } from "@/lib/types";
-import { timeAgo } from "@/lib/format";
+import { getActivity, STATE_HINT, STATE_LABEL } from "@/lib/activity";
+import { todayInNewYork } from "@/lib/metrics";
+import { SectionHeader } from "@/components/section-header";
+import { MEMBER_TABS } from "@/components/page-tabs";
+import { lastVisitText } from "./activity/view";
+import { MEMBERS_TITLE } from "./shared";
 
 export const metadata: Metadata = { title: "Members" };
 
@@ -20,6 +25,8 @@ export default async function MembersPage({ searchParams }: PageProps<"/members"
   const q = one(params.q).trim().toLowerCase();
 
   const [roster, cohorts] = await Promise.all([getRoster(admin), getCohorts(admin)]);
+  const activity = new Map((await getActivity(admin, roster, 28)).map((a) => [a.member.id, a]));
+  const today = todayInNewYork();
 
   const matchesOthers = (r: (typeof roster)[number]) =>
     (!cohort || r.cohortIds.includes(cohort)) &&
@@ -44,18 +51,18 @@ export default async function MembersPage({ searchParams }: PageProps<"/members"
 
   return (
     <>
-      <header className="page-head">
-        <div>
-          <p className="eyebrow">Members</p>
-          <h1>The roster</h1>
-          <p className="lede">
-            Everyone in the network, pre-seeded or signed in. Fill in a profile, then send the invite.
-          </p>
-        </div>
-        <Link href="/members/new" className="btn btn-primary">
-          Add a member
-        </Link>
-      </header>
+      <SectionHeader
+        eyebrow="Members"
+        title={MEMBERS_TITLE}
+        lede="Everyone in the network, pre-seeded or signed in. Fill in a profile, then send the invite."
+        actions={
+          <Link href="/members/new" className="btn btn-primary">
+            Add a member
+          </Link>
+        }
+        tabs={MEMBER_TABS()}
+        current="roster"
+      />
 
       <div className="card">
         <form className="toolbar" action="/members">
@@ -105,7 +112,7 @@ export default async function MembersPage({ searchParams }: PageProps<"/members"
                   <th className="hide-sm">Cohort</th>
                   <th className="hide-sm">Role</th>
                   <th className="hide-sm">Access</th>
-                  <th className="hide-sm">Last active</th>
+                  <th className="hide-sm">Last visit</th>
                 </tr>
               </thead>
               <tbody>
@@ -137,7 +144,9 @@ export default async function MembersPage({ searchParams }: PageProps<"/members"
                     <td className="hide-sm">
                       <span className={`status status-${r.access}`}>{ACCESS_LABEL[r.access]}</span>
                     </td>
-                    <td className="hide-sm muted small">{timeAgo(r.last_active_at) || "Never"}</td>
+                    <td className="hide-sm">
+                      <LastVisit a={activity.get(r.id)} today={today} />
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -145,6 +154,20 @@ export default async function MembersPage({ searchParams }: PageProps<"/members"
           </div>
         )}
       </div>
+    </>
+  );
+}
+
+function LastVisit({ a, today }: { a: Awaited<ReturnType<typeof getActivity>>[number] | undefined; today: string }) {
+  if (!a || a.state === "invited" || a.state === "not-invited" || a.member.access === "deactivated") {
+    return <span className="muted small">—</span>;
+  }
+  return (
+    <>
+      <span className={`act act-${a.state}`} title={STATE_HINT[a.state]}>
+        {STATE_LABEL[a.state]}
+      </span>
+      <span className="act-when">{lastVisitText(a.lastVisit, today) ?? "Never"}</span>
     </>
   );
 }

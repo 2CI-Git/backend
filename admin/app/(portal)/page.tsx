@@ -1,37 +1,41 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { requireAdmin } from "@/lib/admin";
 import { getRoster } from "@/lib/data";
-import { getMetrics } from "@/lib/metrics";
-import { getPushStats } from "@/lib/push-stats";
-import { Overview } from "./overview";
+import { getHome } from "@/lib/home";
+import { SINCE_COOKIE } from "@/lib/visit";
+import { HomeView, RANGES, type Range } from "./home";
 
-export const metadata: Metadata = { title: "Overview" };
+export const metadata: Metadata = { title: "Home" };
 
-export default async function OverviewPage() {
+const DAY = 86_400_000;
+/** Past this, "since you were last here" is more history than catching up. */
+const LONGEST = 90 * DAY;
+
+export default async function HomePage({ searchParams }: PageProps<"/">) {
   const admin = await requireAdmin();
+  const params = await searchParams;
+  const now = new Date();
+
+  const lastVisit = Date.parse((await cookies()).get(SINCE_COOKIE)?.value ?? "");
+  const hasLast = Number.isFinite(lastVisit);
+  const asked = (RANGES as readonly string[]).includes(String(params.range)) ? (params.range as Range) : null;
+  const range: Range = asked ?? (hasLast ? "last" : "week");
+  const start =
+    range === "last" && hasLast
+      ? Math.max(lastVisit, now.getTime() - LONGEST)
+      : now.getTime() - (range === "month" ? 30 : 7) * DAY;
+
   const roster = await getRoster(admin);
-  const [metrics, pushes, lastReset, guestQuery] = await Promise.all([
-    getMetrics(admin, roster),
-    getPushStats(admin),
-    admin.db.from("sample_resets").select("ran_at, source").order("ran_at", { ascending: false }).limit(1).maybeSingle(),
-    admin.db
-      .from("member_profiles")
-      .select("id, name, email, user_id, last_active_at")
-      .eq("is_demo_guest", true)
-      .eq("is_sample", true)
-      .order("created_at"),
-  ]);
-  const guestRows = guestQuery.error ? null : (guestQuery.data ?? []);
-  const guests = guestRows?.map((g) => ({ id: g.id, name: g.name, email: g.email, signedIn: !!g.last_active_at })) ?? null;
-  const sample = lastReset.error ? null : { ranAt: lastReset.data?.ran_at ?? null, source: lastReset.data?.source ?? null };
+  const home = await getHome(admin, roster, new Date(start).toISOString(), now);
+
   return (
-    <Overview
-      firstName={admin.name.split(" ")[0]}
-      roster={roster}
-      metrics={metrics}
-      pushes={pushes}
-      sample={sample}
-      guests={guests}
+    <HomeView
+      firstName={admin.name.split(" ")[0] || "there"}
+      home={home}
+      range={range}
+      start={new Date(start).toISOString()}
+      hasLast={hasLast}
     />
   );
 }

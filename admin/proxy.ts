@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { SEEN_COOKIE, SINCE_COOKIE, VISIT_GAP } from "@/lib/visit";
 
 // /api/push/ and /api/calendly/ are called by the database, which proves itself with a shared secret.
 const PUBLIC_PATHS = ["/login", "/privacy", "/support", "/auth/", "/api/push/", "/api/calendly/", "/api/emails/", "/confirm-email", "/open-app", "/r/", "/api/linkedin/"];
@@ -48,6 +49,34 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(`${proto}://${host}/login`);
   }
 
+  if (signedIn && !isPublic) return markVisit(request, response);
+  return response;
+}
+
+const YEAR = 60 * 60 * 24 * 365;
+
+/** Moves Home's "since you were last here" point when a new visit starts. See lib/visit.ts. */
+function markVisit(request: NextRequest, response: NextResponse): NextResponse {
+  // Prefetches and server actions aren't visits.
+  if (request.method !== "GET" || request.headers.get("next-router-prefetch") || request.headers.get("purpose") === "prefetch") {
+    return response;
+  }
+  const now = Date.now();
+  const seen = Date.parse(request.cookies.get(SEEN_COOKIE)?.value ?? "");
+  const options = { httpOnly: true, secure: true, sameSite: "lax" as const, path: "/", maxAge: YEAR };
+  if (Number.isFinite(seen) && now - seen > VISIT_GAP) {
+    const since = new Date(seen).toISOString();
+    // The page rendering this request reads the new starting point too, so
+    // the response is rebuilt from the updated request, keeping any session
+    // cookies Supabase just set.
+    request.cookies.set(SINCE_COOKIE, since);
+    const next = NextResponse.next({ request });
+    for (const c of response.cookies.getAll()) next.cookies.set(c);
+    response = next;
+    response.cookies.set(SINCE_COOKIE, since, options);
+  }
+  // Only rewrite "last seen" once a minute, to keep responses quiet.
+  if (!Number.isFinite(seen) || now - seen > 60_000) response.cookies.set(SEEN_COOKIE, new Date(now).toISOString(), options);
   return response;
 }
 

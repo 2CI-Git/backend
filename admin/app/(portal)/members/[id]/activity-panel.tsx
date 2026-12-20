@@ -38,7 +38,7 @@ export function ActivityPanel({ a, firstName, today = todayInNewYork() }: { a: M
         <div>
           <h2>Activity</h2>
           <p>
-            The last 28 days, from what the app records. <Link href="/activity">Everyone&rsquo;s activity</Link>
+            The last 28 days, from what the app records. <Link href="/members/activity">Everyone&rsquo;s activity</Link>
           </p>
         </div>
       </div>

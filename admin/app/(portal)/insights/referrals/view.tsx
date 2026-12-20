@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { Avatar } from "@/components/avatar";
 import { plural, timeAgo } from "@/lib/format";
+import { SectionHeader } from "@/components/section-header";
+import { INSIGHT_TABS } from "@/components/page-tabs";
+import { INSIGHTS_TITLE } from "../shared";
 
 export type Row = {
   id: string;
@@ -17,12 +20,7 @@ export type Row = {
 export function ReferralsView({ list, sharesMonth, clicksMonth, sharers }: { list: Row[]; sharesMonth: number; clicksMonth: number; sharers: number }) {
   return (
     <>
-      <header className="page-head">
-        <div>
-          <p className="eyebrow">Referrals</p>
-          <h1>Who&rsquo;s bringing friends</h1>
-        </div>
-      </header>
+      <ReferralsHeader />
       <section className="stats stats-3" aria-label="Last 28 days">
         <div className="card stat">
           <p className="stat-label">Invites sent</p>
@@ -103,5 +101,17 @@ export function ReferralsView({ list, sharesMonth, clicksMonth, sharers }: { lis
         )}
       </section>
     </>
+  );
+}
+
+export function ReferralsHeader() {
+  return (
+    <SectionHeader
+      eyebrow="Insights"
+      title={INSIGHTS_TITLE}
+      lede="Who’s sending friends to the2ci.com from the app, and how many of those friends click through."
+      tabs={INSIGHT_TABS}
+      current="referrals"
+    />
   );
 }

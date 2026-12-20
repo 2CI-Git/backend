@@ -5,6 +5,9 @@ import { getCohorts, getRoster } from "@/lib/data";
 import { COHORT_STATUS_LABEL } from "@/lib/types";
 import { formatRange, plural } from "@/lib/format";
 import { CohortForm } from "./cohort-form";
+import { SectionHeader } from "@/components/section-header";
+import { SETTINGS_TABS } from "@/components/page-tabs";
+import { SETTINGS_TITLE } from "../shared";
 
 export const metadata: Metadata = { title: "Cohorts" };
 
@@ -17,16 +20,13 @@ export default async function CohortsPage() {
 
   return (
     <>
-      <header className="page-head">
-        <div>
-          <p className="eyebrow">Cohorts</p>
-          <h1>Cohorts and dates</h1>
-          <p className="lede">
-            Cohorts go by number, since cities repeat. Add a new one as soon as it&rsquo;s confirmed, even before the
-            dates are set.
-          </p>
-        </div>
-      </header>
+      <SectionHeader
+        eyebrow="Settings"
+        title={SETTINGS_TITLE}
+        lede="Cohorts go by number, since cities repeat. Add a new one as soon as it’s confirmed, even before the dates are set."
+        tabs={SETTINGS_TABS}
+        current="cohorts"
+      />
 
       <div className="card rows">
         {cohorts.map((c) => (

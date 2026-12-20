@@ -21,7 +21,7 @@ async function list(kind: Kind) {
 }
 
 function done() {
-  revalidatePath("/labels");
+  revalidatePath("/settings/labels");
   revalidatePath("/members", "layout");
 }
 
