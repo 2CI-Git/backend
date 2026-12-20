@@ -3,16 +3,13 @@ import type { AnnouncementRow } from "@/lib/data";
 import { POST_TYPE_LABEL } from "@/lib/types";
 import { spaceOnly } from "@/lib/format";
 
-export function AnnouncementGroup({ title, rows, when }: { title: string; rows: AnnouncementRow[]; when: (r: AnnouncementRow) => string }) {
-  if (rows.length === 0) return null;
+/** Posts written in the portal: scheduled, drafts, or sent. */
+export function AnnouncementGroup({ rows, when }: { rows: AnnouncementRow[]; when: (r: AnnouncementRow) => string }) {
   return (
     <section>
-      <h2 className="group-title">
-        {title} <span className="count">{rows.length}</span>
-      </h2>
       <div className="card rows">
         {rows.map((r) => (
-          <Link key={r.id} href={`/announcements/${r.id}`} className="row announcement-row">
+          <Link key={r.id} href={`/posts/${r.id}`} className="row announcement-row">
             <div style={{ minWidth: 0 }}>
               <span className="announcement-title">{r.title}</span>
               <span className="announcement-body">{r.body}</span>

@@ -6,13 +6,13 @@ import { getAnnouncement, getAudienceReach, getCohorts, getCouncilId } from "@/l
 import { formatWhen, isoToEasternInput, spaceOnly } from "@/lib/format";
 import { ConfirmButton } from "@/components/confirm-button";
 import { AnnouncementForm } from "../announcement-form";
-import { deleteAnnouncement, saveAnnouncement, unscheduleAnnouncement } from "../actions";
+import { deleteAnnouncement, saveAnnouncement, unscheduleAnnouncement } from "../compose-actions";
 
 export const metadata: Metadata = { title: "Post" };
 
 const UUID = /^[0-9a-f-]{36}$/i;
 
-export default async function AnnouncementPage({ params, searchParams }: PageProps<"/announcements/[id]">) {
+export default async function AnnouncementPage({ params, searchParams }: PageProps<"/posts/[id]">) {
   const admin = await requireAdmin();
   const { id } = await params;
   const query = await searchParams;
@@ -32,8 +32,8 @@ export default async function AnnouncementPage({ params, searchParams }: PagePro
   if (a.status === "sent") {
     return (
       <>
-        <Link href="/announcements" className="back">
-          ← Compose
+        <Link href="/posts?view=sent" className="back">
+          ← Sent from here
         </Link>
         <header className="page-head">
           <div>
@@ -48,7 +48,7 @@ export default async function AnnouncementPage({ params, searchParams }: PagePro
           <p className="hint" style={{ marginTop: 20 }}>
             {a.post_id ? (
               <>
-                It&rsquo;s a post now. Remove it from <Link href="/posts">Posts</Link> if you need to.
+                It&rsquo;s a post now. Remove it from <Link href="/posts">Everything</Link> if you need to.
               </>
             ) : (
               "The post this created has since been removed."
@@ -62,8 +62,8 @@ export default async function AnnouncementPage({ params, searchParams }: PagePro
   const isScheduled = a.status === "scheduled";
   return (
     <>
-      <Link href="/announcements" className="back">
-        ← Compose
+      <Link href={isScheduled ? "/posts?view=scheduled" : "/posts?view=drafts"} className="back">
+        ← {isScheduled ? "Scheduled" : "Drafts"}
       </Link>
       <header className="page-head">
         <div>

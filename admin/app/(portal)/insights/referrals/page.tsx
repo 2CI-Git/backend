@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { requireAdmin } from "@/lib/admin";
-import { ReferralsView, type Row } from "./view";
+import { ReferralsHeader, ReferralsView, type Row } from "./view";
 
 export const metadata: Metadata = { title: "Referrals" };
 
@@ -17,7 +17,7 @@ export default async function ReferralsPage() {
   if (links.error) {
     return (
       <>
-        <Header />
+        <ReferralsHeader />
         <div className="card empty">
           <h3>Almost ready</h3>
           <p>Referrals open up once the database change for referrals (0013) is applied.</p>
@@ -59,15 +59,4 @@ export default async function ReferralsPage() {
     .sort((a, b) => b.clicks - a.clicks || b.texts + b.emails + b.other - (a.texts + a.emails + a.other));
 
   return <ReferralsView list={list} sharesMonth={sharesMonth} clicksMonth={clicksMonth} sharers={sharersMonth.size} />;
-}
-
-export function Header() {
-  return (
-    <header className="page-head">
-      <div>
-        <p className="eyebrow">Referrals</p>
-        <h1>Who&rsquo;s bringing friends</h1>
-      </div>
-    </header>
-  );
 }

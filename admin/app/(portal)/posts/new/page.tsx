@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/admin";
 import { getAnnouncements, getAudienceReach, getCohorts, getCouncilId } from "@/lib/data";
 import { AnnouncementForm } from "../announcement-form";
-import { saveAnnouncement } from "../actions";
+import { saveAnnouncement } from "../compose-actions";
 
 export const metadata: Metadata = { title: "New post" };
 
@@ -17,16 +17,16 @@ export default async function NewAnnouncementPage() {
     getCouncilId(admin),
     admin.db.from("member_profiles").select("avatar_url").eq("id", admin.profileId).maybeSingle(),
   ]);
-  if (existing === null) redirect("/announcements");
+  if (existing === null) redirect("/posts");
 
   return (
     <>
-      <Link href="/announcements" className="back">
-        ← Compose
+      <Link href="/posts" className="back">
+        ← Posts
       </Link>
       <header className="page-head">
         <div>
-          <p className="eyebrow">Compose</p>
+          <p className="eyebrow">Posts</p>
           <h1>New post</h1>
         </div>
       </header>

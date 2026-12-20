@@ -3,13 +3,15 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/admin";
 import { getCohorts, getMember, getPickLists } from "@/lib/data";
-import { Avatar } from "@/components/avatar";
+import { PhotoEditor } from "./photo-editor";
 import { ACCESS_LABEL, ROLE_LABEL } from "@/lib/types";
 import { formatDate, timeAgo } from "@/lib/format";
 import { MemberForm } from "../member-form";
 import { updateMember } from "../actions";
 import { MemberActions } from "./member-actions";
 import { ExtraEmails, type ExtraEmail } from "./extra-emails";
+import { ActivityPanel } from "./activity-panel";
+import { getActivity } from "@/lib/activity";
 
 export const metadata: Metadata = { title: "Member" };
 
@@ -26,6 +28,8 @@ export default async function MemberPage({ params, searchParams }: PageProps<"/m
     admin.db.from("member_emails").select("id, email, confirmed_at").eq("member_profile_id", id).order("created_at"),
   ]);
   if (!member) notFound();
+  const showActivity = member.access === "invited" || member.access === "joined";
+  const activity = showActivity ? (await getActivity(admin, [member], 28, member.id))[0] : null;
 
   const accessNote = {
     "not-invited": member.is_active ? "Nothing sent yet" : "Hidden from the app until you invite them",
@@ -40,8 +44,7 @@ export default async function MemberPage({ params, searchParams }: PageProps<"/m
         ← Members
       </Link>
       <header className="page-head">
-        <div className="who" style={{ gap: 18 }}>
-          <Avatar name={member.name} url={member.avatar_url} size="lg" />
+        <PhotoEditor id={member.id} name={member.name} url={member.avatar_url}>
           <div>
             <h1>{member.name}</h1>
             <div className="who" style={{ gap: 10, marginTop: 8, flexWrap: "wrap" }}>
@@ -50,7 +53,7 @@ export default async function MemberPage({ params, searchParams }: PageProps<"/m
               <span className="muted small">{accessNote}</span>
             </div>
           </div>
-        </div>
+        </PhotoEditor>
         <MemberActions
           id={member.id}
           name={member.name}
@@ -66,6 +69,8 @@ export default async function MemberPage({ params, searchParams }: PageProps<"/m
           They&rsquo;ve signed in but haven&rsquo;t finished confirming their profile in the app.
         </div>
       )}
+
+      {activity && <ActivityPanel a={activity} firstName={member.name.split(" ")[0]} />}
 
       <MemberForm
         key={member.id}

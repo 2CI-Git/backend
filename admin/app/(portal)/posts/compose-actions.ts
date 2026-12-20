@@ -84,13 +84,13 @@ export async function saveAnnouncement(id: string | null, _: AnnouncementState, 
     if (config) await drainPushQueue(systemClient(), config).catch((e) => console.error("push drain failed", e));
   }
 
-  revalidatePath("/announcements");
-  revalidatePath("/posts");
+  revalidatePath("/posts", "layout");
+  revalidatePath("/");
   if (intent === "draft") {
-    if (!id) redirect(`/announcements/${savedId}?saved=1`);
+    if (!id) redirect(`/posts/${savedId}?saved=1`);
     return { ok: "Draft saved." };
   }
-  redirect(`/announcements?done=${intent === "send" ? "sent" : "scheduled"}`);
+  redirect(intent === "send" ? "/posts?view=sent&done=sent" : "/posts?view=scheduled&done=scheduled");
 }
 
 /** A scheduled announcement goes back to being a draft. */
@@ -98,8 +98,9 @@ export async function unscheduleAnnouncement(id: string) {
   const { db } = await requireAdmin();
   if (!UUID.test(id)) return;
   await db.from("announcements").update({ status: "draft" }).eq("id", id).eq("status", "scheduled");
-  revalidatePath("/announcements");
-  redirect(`/announcements/${id}`);
+  revalidatePath("/posts", "layout");
+  revalidatePath("/");
+  redirect(`/posts/${id}`);
 }
 
 /** Drafts and scheduled announcements can be deleted; sent ones live on as posts. */
@@ -107,6 +108,7 @@ export async function deleteAnnouncement(id: string) {
   const { db } = await requireAdmin();
   if (!UUID.test(id)) return;
   await db.from("announcements").delete().eq("id", id).neq("status", "sent");
-  revalidatePath("/announcements");
-  redirect("/announcements");
+  revalidatePath("/posts", "layout");
+  revalidatePath("/");
+  redirect("/posts?view=drafts");
 }

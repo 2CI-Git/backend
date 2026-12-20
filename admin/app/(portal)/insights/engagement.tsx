@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { Avatar } from "@/components/avatar";
 import { WauChart } from "@/components/wau-chart";
-import { formatDate, formatWhen, plural } from "@/lib/format";
-import { SampleReset } from "./sample-reset";
-import { DemoGuests, type DemoGuest } from "./demo-guests";
-import type { RosterRow } from "@/lib/data";
+import { formatDate, plural } from "@/lib/format";
+import { SectionHeader } from "@/components/section-header";
+import { INSIGHT_TABS } from "@/components/page-tabs";
+import { INSIGHTS_TITLE } from "./shared";
 import { ACTION_LABEL, TRACKED_ACTIONS, type ActionTally, type Metrics } from "@/lib/metrics";
 import type { PushStat } from "@/lib/push-stats";
 
@@ -29,34 +29,17 @@ function Tally({ t }: { t: ActionTally }) {
   );
 }
 
-export function Overview({
-  firstName,
-  roster,
-  metrics: m,
-  pushes,
-  sample,
-  guests,
-}: {
-  firstName: string;
-  roster: RosterRow[];
-  metrics: Metrics;
-  pushes: PushStat[] | null;
-  /** null until migration 0021 is applied. */
-  sample: { ranAt: string | null; source: string | null } | null;
-  /** null until migration 0022 is applied. */
-  guests: DemoGuest[] | null;
-}) {
-  const count = (s: string) => roster.filter((r) => r.access === s).length;
 
+export function Engagement({ metrics: m, pushes }: { metrics: Metrics; pushes: PushStat[] | null }) {
   return (
     <>
-      <header className="page-head">
-        <div>
-          <p className="eyebrow">Overview</p>
-          <h1>Good to see you, {firstName}</h1>
-          <p className="lede">How the network is showing up, who might need a nudge, and who still needs an invite.</p>
-        </div>
-      </header>
+      <SectionHeader
+        eyebrow="Insights"
+        title={INSIGHTS_TITLE}
+        lede="Whether members are showing up, week over week, and what they do when they’re there."
+        tabs={INSIGHT_TABS}
+        current="engagement"
+      />
 
       {!m.tracking && (
         <p className="notice notice-info" style={{ marginBottom: 24 }}>
@@ -349,51 +332,6 @@ export function Overview({
         </div>
       </section>
 
-      <section className="section">
-        <div className="section-head">
-          <div>
-            <h2>Invites</h2>
-            <p>Everyone on the roster, by where they are with the app.</p>
-          </div>
-        </div>
-        <div className="stats stats-3">
-          <Link href="/members?status=joined" className="card stat" style={{ textDecoration: "none" }}>
-            <p className="stat-label">Joined</p>
-            <p className="stat-value">{count("joined")}</p>
-            <p className="stat-note">Signed in at least once</p>
-          </Link>
-          <Link href="/members?status=invited" className="card stat" style={{ textDecoration: "none" }}>
-            <p className="stat-label">Invited</p>
-            <p className="stat-value">{count("invited")}</p>
-            <p className="stat-note">Yet to sign in</p>
-          </Link>
-          <Link href="/members?status=not-invited" className="card stat" style={{ textDecoration: "none" }}>
-            <p className="stat-label">Not invited</p>
-            <p className="stat-value">{count("not-invited")}</p>
-            <p className="stat-note">Ready when you are</p>
-          </Link>
-        </div>
-      </section>
-
-      <section className="section">
-        <div className="section-head">
-          <div>
-            <h2>Sample network</h2>
-            <p>The made-up members that Apple&rsquo;s reviewer and your guests see. Real members never see them, and never see your guests.</p>
-          </div>
-        </div>
-        <div className="card card-pad sample-reset">
-          <p className="sample-reset-when">
-            {sample === null
-              ? "Resets every night at 3 AM ET once the database update is applied."
-              : sample.ranAt
-                ? `Last reset ${formatWhen(sample.ranAt)}${sample.source === "portal" ? " from here" : ", overnight"}. Resets every night at 3 AM ET.`
-                : "Resets every night at 3 AM ET. It hasn’t run yet."}
-          </p>
-          <SampleReset />
-        </div>
-        {guests !== null && <DemoGuests guests={guests} />}
-      </section>
     </>
   );
 }

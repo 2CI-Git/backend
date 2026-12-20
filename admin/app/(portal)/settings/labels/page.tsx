@@ -3,6 +3,9 @@ import { requireAdmin } from "@/lib/admin";
 import { getPickLists } from "@/lib/data";
 import { DIRECTORY_THRESHOLD, MAX_CHALLENGES, MAX_GOALS } from "@/lib/types";
 import { PickList } from "./pick-list";
+import { SectionHeader } from "@/components/section-header";
+import { SETTINGS_TABS } from "@/components/page-tabs";
+import { SETTINGS_TITLE } from "../shared";
 
 export const metadata: Metadata = { title: "Challenges & goals" };
 
@@ -12,16 +15,13 @@ export default async function LabelsPage() {
 
   return (
     <>
-      <header className="page-head">
-        <div>
-          <p className="eyebrow">Challenges &amp; goals</p>
-          <h1>What members pick</h1>
-          <p className="lede">
-            The two pick lists on every profile. Order here is the order members see. Retiring an option hides it from
-            new picks without taking it off anyone&rsquo;s profile.
-          </p>
-        </div>
-      </header>
+      <SectionHeader
+        eyebrow="Settings"
+        title={SETTINGS_TITLE}
+        lede="The two pick lists on every profile, in the order members see them. Retiring an option hides it from new picks without taking it off anyone’s profile."
+        tabs={SETTINGS_TABS}
+        current="labels"
+      />
 
       <section>
         <div className="section-head">

@@ -10,6 +10,7 @@ export type PushStat = { topic: string; label: string; sent: number; opened: num
 const LABELS: Record<string, string> = {
   new_posts: "New posts and summaries",
   replies: "Replies",
+  reactions: "Reactions",
   cohort_posts: "Cohort posts",
   council_posts: "Council posts",
   announcements: "Announcements",

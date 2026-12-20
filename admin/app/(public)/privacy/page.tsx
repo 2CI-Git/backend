@@ -8,7 +8,7 @@ export default function PrivacyPage() {
     <>
       <p className="eyebrow">2CI app</p>
       <h1>Privacy policy</h1>
-      <p className="doc-date">Last updated December 13, 2026</p>
+      <p className="doc-date">Last updated December 20, 2026</p>
       <p className="doc-lede">
         The 2CI app is a private, invite-only space for members of The Second Circle Institute network. It is run by
         OtterBear Enterprises (&ldquo;2CI,&rdquo; &ldquo;we&rdquo;). This policy explains what the app collects, why,
@@ -29,7 +29,7 @@ export default function PrivacyPage() {
           Mark to your profile.
         </li>
         <li>
-          <strong>What you share:</strong> posts, replies, event responses (going or can&rsquo;t make it), and your
+          <strong>What you share:</strong> posts, replies, reactions, event responses (going or can&rsquo;t make it), and your
           answers when we ask which times work for a get-together.
         </li>
         <li>
@@ -69,7 +69,7 @@ export default function PrivacyPage() {
       <ul>
         <li>
           <strong>Other members</strong> see your profile, including your email address, and your phone number
-          unless you hide it. They see your main feed posts and replies, who&rsquo;s going to events they&rsquo;re
+          unless you hide it. They see your main feed posts, replies, and reactions, who&rsquo;s going to events they&rsquo;re
           invited to, and who can make each time in a poll they&rsquo;re asked.
         </li>
         <li>
