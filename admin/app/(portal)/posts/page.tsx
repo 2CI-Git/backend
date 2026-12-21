@@ -4,7 +4,7 @@ import { requireAdmin } from "@/lib/admin";
 import { getAnnouncements, getPosts } from "@/lib/data";
 import { Avatar } from "@/components/avatar";
 import { ConfirmButton } from "@/components/confirm-button";
-import { formatWhen, plural, timeAgo } from "@/lib/format";
+import { formatWhen, plural, spaceOnly, timeAgo } from "@/lib/format";
 import { SectionHeader } from "@/components/section-header";
 import { PageTabs } from "@/components/page-tabs";
 import { Reactions } from "@/components/reactions";
@@ -18,7 +18,7 @@ const VIEWS = ["all", "scheduled", "drafts", "sent"] as const;
 type View = (typeof VIEWS)[number];
 
 const LEDE: Record<View, string> = {
-  all: "Everything posted in the app, cohort spaces included. Reply as yourself, or remove anything that doesn’t belong.",
+  all: "Everything posted in the app, cohort and Council spaces included. Reply as yourself, or remove anything that doesn’t belong.",
   scheduled: "Posts you’ve written here that go out on their own at the time you picked.",
   drafts: "Posts you’ve started here and haven’t sent.",
   sent: "Posts you’ve sent from here. Each one is in the feed now, under Everything.",
@@ -107,7 +107,7 @@ export default async function PostsPage({ searchParams }: PageProps<"/posts">) {
                   </div>
                   <div className="form-actions" style={{ flexWrap: "nowrap" }}>
                     <span className={`scope${post.cohort ? " scope-cohort" : ""}`}>
-                      {post.cohort ? `Cohort ${post.cohort.number} only` : post.type === "announcement" ? "Announcement" : "Main feed"}
+                      {post.cohort ? spaceOnly(post.cohort) : post.type === "announcement" ? "Announcement" : "Main feed"}
                     </span>
                     <ConfirmButton
                       title="Remove this post?"

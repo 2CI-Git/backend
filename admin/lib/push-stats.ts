@@ -12,6 +12,7 @@ const LABELS: Record<string, string> = {
   replies: "Replies",
   reactions: "Reactions",
   cohort_posts: "Cohort posts",
+  council_posts: "Council posts",
   announcements: "Announcements",
   events: "New and changed events",
   event_reminders: "Event reminders",

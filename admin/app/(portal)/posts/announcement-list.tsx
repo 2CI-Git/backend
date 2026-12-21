@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { AnnouncementRow } from "@/lib/data";
 import { POST_TYPE_LABEL } from "@/lib/types";
+import { spaceOnly } from "@/lib/format";
 
 /** Posts written in the portal: scheduled, drafts, or sent. */
 export function AnnouncementGroup({ rows, when }: { rows: AnnouncementRow[]; when: (r: AnnouncementRow) => string }) {
@@ -16,7 +17,7 @@ export function AnnouncementGroup({ rows, when }: { rows: AnnouncementRow[]; whe
             <div className="announcement-meta">
               {r.post_type !== "announcement" && <span className="scope">{POST_TYPE_LABEL[r.post_type]}</span>}
               <span className={`scope${r.cohort ? " scope-cohort" : ""}`}>
-                {r.cohort ? `Cohort ${r.cohort.number} only` : "Everyone"}
+                {r.cohort ? spaceOnly(r.cohort) : "Everyone"}
               </span>
               <span className="muted small">{when(r)}</span>
             </div>
