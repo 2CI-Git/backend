@@ -21,6 +21,7 @@ const PLACES: Result[] = [
   { key: "p-referrals", href: "/insights/referrals", label: "Referrals", sub: "Insights" },
   { key: "p-cohorts", href: "/settings/cohorts", label: "Cohorts", sub: "Settings" },
   { key: "p-labels", href: "/settings/labels", label: "Challenges & goals", sub: "Settings" },
+  { key: "p-invites", href: "/settings/invites", label: "Invite link", sub: "Settings" },
   { key: "p-sample", href: "/settings/sample", label: "Sample network", sub: "Settings" },
 ];
 

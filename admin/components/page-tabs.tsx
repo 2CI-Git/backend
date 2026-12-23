@@ -33,5 +33,6 @@ export const INSIGHT_TABS: Tab[] = [
 export const SETTINGS_TABS: Tab[] = [
   { key: "cohorts", href: "/settings/cohorts", label: "Cohorts" },
   { key: "labels", href: "/settings/labels", label: "Challenges & goals" },
+  { key: "invites", href: "/settings/invites", label: "Invites" },
   { key: "sample", href: "/settings/sample", label: "Sample network" },
 ];

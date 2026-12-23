@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin, listAuthUsers } from "@/lib/admin";
+import { getInstall } from "@/lib/invites";
+import { type Install, memberInviteEmail, resendKey, sendEmail } from "@/lib/email";
 import { MAX_CHALLENGES, MAX_GOALS, ROLES, type Role } from "@/lib/types";
 
 export type FormState = { ok?: string; error?: string; fieldErrors?: Record<string, string> };
@@ -212,7 +214,7 @@ export async function inviteMember(id: string): Promise<FormState> {
 
   const { data: p } = await db
     .from("member_profiles")
-    .select("id, email, is_active, user_id")
+    .select("id, name, email, is_active, user_id")
     .eq("id", id)
     .maybeSingle();
   if (!p) return { error: "This member no longer exists." };
@@ -231,45 +233,95 @@ export async function inviteMember(id: string): Promise<FormState> {
     if (error) return { error: "Couldn't activate their profile. Nothing was sent." };
   }
 
-  const redirectTo = process.env.MEMBER_INVITE_REDIRECT_URL || undefined;
-  const { data, error } = await db.auth.admin.inviteUserByEmail(p.email, { redirectTo });
+  // Every invitee gets a login that is already confirmed. Supabase's own
+  // invite leaves the login unconfirmed until the invite code is used, and
+  // with public signup off an unconfirmed login can't ask for a new code, so
+  // anyone who reached the app after the code expired was locked out
+  // (Nicholas, 19 Dec 2026).
+  const login = await ensureConfirmedLogin(db, id, p.email, p.user_id);
+  if ("error" in login) return { error: login.error };
 
-  if (error) {
-    if (error.status === 429) return { error: "Too many emails sent in the last hour. Try again later." };
-    if (/smtp|sending|email/i.test(error.message)) {
-      return { error: "The invite email couldn't be sent. Check the email settings in Supabase (custom SMTP)." };
-    }
-    if (/already been registered|already registered|exists/i.test(error.message)) {
-      // Their login exists (for example, invited before) but they never signed in.
-      // A magic link works as a fresh invite.
-      const resend = await db.auth.signInWithOtp({
-        email: p.email,
-        options: { shouldCreateUser: false, emailRedirectTo: redirectTo },
-      });
-      if (resend.error) return { error: "Couldn't resend the invite. Try again in a few minutes." };
-      await linkLogin(id, p.email);
-      revalidatePath(`/members/${id}`);
-      revalidatePath("/members");
-      return { ok: `Invite sent again to ${p.email}.` };
-    }
-    return { error: "Couldn't send the invite. Try again in a moment." };
-  }
+  // Read before sending, so an invite never goes out with the wrong app link.
+  const install = await getInstall(db).catch(() => null);
+  if (!install) return { error: "Couldn't read the app link for invites. Nothing was sent. Try again in a moment." };
 
-  if (data.user && !p.user_id) {
-    await db.from("member_profiles").update({ user_id: data.user.id }).eq("id", id).is("user_id", null);
-  }
+  const sent = await sendMemberInvite(db, p.name, p.email, install);
+  if (sent !== "ok") return { error: sent };
+
   revalidatePath(`/members/${id}`);
   revalidatePath("/members");
-  return { ok: `Invite sent to ${p.email}.` };
+  return { ok: login.existed ? `Invite sent again to ${p.email}.` : `Invite sent to ${p.email}.` };
 }
 
-async function linkLogin(profileId: string, email: string) {
-  const { db } = await requireAdmin();
-  const users = await listAuthUsers(db);
-  const user = users.find((u) => u.email?.toLowerCase() === email.toLowerCase());
-  if (user) {
-    await db.from("member_profiles").update({ user_id: user.id }).eq("id", profileId).is("user_id", null);
+type Db = Awaited<ReturnType<typeof requireAdmin>>["db"];
+
+/** Finds or creates the member's login, confirms it, and links it to the profile. */
+async function ensureConfirmedLogin(
+  db: Db,
+  profileId: string,
+  email: string,
+  linkedUserId: string | null,
+): Promise<{ userId: string; existed: boolean } | { error: string }> {
+  let userId = linkedUserId;
+  let existed = Boolean(linkedUserId);
+
+  if (!userId) {
+    const created = await db.auth.admin.createUser({ email, email_confirm: true });
+    if (created.data.user) {
+      userId = created.data.user.id;
+    } else if (created.error && /already|registered|exists/i.test(created.error.message)) {
+      const users = await listAuthUsers(db);
+      userId = users.find((u) => u.email?.toLowerCase() === email.toLowerCase())?.id ?? null;
+      existed = true;
+    }
+    if (!userId) return { error: "Couldn't create their login. Nothing was sent." };
   }
+
+  // Logins from the old invite flow may still be unconfirmed.
+  const { data: current } = await db.auth.admin.getUserById(userId);
+  if (current.user && !current.user.email_confirmed_at) {
+    const { error } = await db.auth.admin.updateUserById(userId, { email_confirm: true });
+    if (error) return { error: "Couldn't ready their login. Nothing was sent." };
+  }
+
+  await db.from("member_profiles").update({ user_id: userId }).eq("id", profileId).is("user_id", null);
+  return { userId, existed };
+}
+
+/**
+ * Emails the invite with a fresh 6-digit code. The code comes from
+ * generateLink, so Supabase sends nothing itself and the email is ours
+ * (lib/email.ts). Without Resend, falls back to Supabase's sign-in email,
+ * which carries a code but no link to the app, so that's reported as a
+ * problem for the admin to fix, not a success.
+ */
+async function sendMemberInvite(db: Db, name: string, email: string, install: Install): Promise<"ok" | string> {
+  const redirectTo = process.env.MEMBER_INVITE_REDIRECT_URL || undefined;
+  const key = resendKey();
+
+  if (key) {
+    const { data, error } = await db.auth.admin.generateLink({ type: "magiclink", email, options: { redirectTo } });
+    const code = data?.properties?.email_otp;
+    const tokenHash = data?.properties?.hashed_token;
+    if (!error && code && tokenHash) {
+      try {
+        await sendEmail(key, { to: email, ...memberInviteEmail(name, email, code, tokenHash, install) });
+        return "ok";
+      } catch {
+        // Fall through to Supabase's email.
+      }
+    }
+  }
+
+  const { error } = await db.auth.signInWithOtp({
+    email,
+    options: { shouldCreateUser: false, emailRedirectTo: redirectTo },
+  });
+  if (!error) {
+    return `Only a sign-in code went to them, without the link to get the app. Send them this yourself: ${install.url}`;
+  }
+  if (error.status === 429) return "Too many emails sent to them just now. Try again in a minute.";
+  return "Their login is ready, but the invite email didn't send. They can open 2CI and tap Email me a code.";
 }
 
 /** Deactivating hides the member from the app and blocks their sign-in.
