@@ -1,7 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireAdmin } from "@/lib/admin";
+import { getInstall } from "@/lib/invites";
 import { demoGuestEmail, resendKey, sendEmail } from "@/lib/email";
 
 const UUID = /^[0-9a-f-]{36}$/i;
@@ -22,11 +24,11 @@ export async function resetSampleNetwork(): Promise<{ error?: string }> {
 
 export type GuestState = { ok?: string; error?: string; sentAt?: number };
 
-async function sendGuestInvite(name: string, email: string, inviterFirst: string): Promise<boolean> {
+async function sendGuestInvite(db: SupabaseClient, name: string, email: string, inviterFirst: string): Promise<boolean> {
   const key = resendKey();
   if (!key) return false;
   try {
-    await sendEmail(key, { to: email, ...demoGuestEmail(name, email, inviterFirst) });
+    await sendEmail(key, { to: email, ...demoGuestEmail(name, email, inviterFirst, await getInstall(db)) });
     return true;
   } catch {
     return false;
@@ -83,7 +85,7 @@ export async function addDemoGuest(_: GuestState, form: FormData): Promise<Guest
   }
 
   const first = adminName.split(" ")[0] || "Mark";
-  const sent = await sendGuestInvite(name, email, first);
+  const sent = await sendGuestInvite(db, name, email, first);
   revalidatePath("/settings/sample");
   return sent
     ? { ok: `${name} is in, and the invite went to ${email}.`, sentAt: Date.now() }
@@ -109,8 +111,8 @@ async function loadGuest(id: string) {
 export async function resendDemoGuestInvite(id: string): Promise<{ ok?: string; error?: string }> {
   const found = await loadGuest(id);
   if (!found) return { error: "Couldn't find that guest." };
-  const { guest, adminName } = found;
-  const sent = await sendGuestInvite(guest.name, guest.email, adminName.split(" ")[0] || "Mark");
+  const { db, guest, adminName } = found;
+  const sent = await sendGuestInvite(db, guest.name, guest.email, adminName.split(" ")[0] || "Mark");
   return sent ? { ok: `Invite sent again to ${guest.email}.` } : { error: "The invite email didn't send. Try again in a moment." };
 }
 

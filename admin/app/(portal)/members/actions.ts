@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin, listAuthUsers } from "@/lib/admin";
-import { memberInviteEmail, resendKey, sendEmail } from "@/lib/email";
+import { getInstall } from "@/lib/invites";
+import { type Install, memberInviteEmail, resendKey, sendEmail } from "@/lib/email";
 import { MAX_CHALLENGES, MAX_GOALS, ROLES, type Role } from "@/lib/types";
 
 export type FormState = { ok?: string; error?: string; fieldErrors?: Record<string, string> };
@@ -240,7 +241,11 @@ export async function inviteMember(id: string): Promise<FormState> {
   const login = await ensureConfirmedLogin(db, id, p.email, p.user_id);
   if ("error" in login) return { error: login.error };
 
-  const sent = await sendMemberInvite(db, p.name, p.email);
+  // Read before sending, so an invite never goes out with the wrong app link.
+  const install = await getInstall(db).catch(() => null);
+  if (!install) return { error: "Couldn't read the app link for invites. Nothing was sent. Try again in a moment." };
+
+  const sent = await sendMemberInvite(db, p.name, p.email, install);
   if (sent !== "ok") return { error: sent };
 
   revalidatePath(`/members/${id}`);
@@ -287,9 +292,10 @@ async function ensureConfirmedLogin(
  * Emails the invite with a fresh 6-digit code. The code comes from
  * generateLink, so Supabase sends nothing itself and the email is ours
  * (lib/email.ts). Without Resend, falls back to Supabase's sign-in email,
- * which also carries a code.
+ * which carries a code but no link to the app, so that's reported as a
+ * problem for the admin to fix, not a success.
  */
-async function sendMemberInvite(db: Db, name: string, email: string): Promise<"ok" | string> {
+async function sendMemberInvite(db: Db, name: string, email: string, install: Install): Promise<"ok" | string> {
   const redirectTo = process.env.MEMBER_INVITE_REDIRECT_URL || undefined;
   const key = resendKey();
 
@@ -299,7 +305,7 @@ async function sendMemberInvite(db: Db, name: string, email: string): Promise<"o
     const tokenHash = data?.properties?.hashed_token;
     if (!error && code && tokenHash) {
       try {
-        await sendEmail(key, { to: email, ...memberInviteEmail(name, email, code, tokenHash) });
+        await sendEmail(key, { to: email, ...memberInviteEmail(name, email, code, tokenHash, install) });
         return "ok";
       } catch {
         // Fall through to Supabase's email.
@@ -311,7 +317,9 @@ async function sendMemberInvite(db: Db, name: string, email: string): Promise<"o
     email,
     options: { shouldCreateUser: false, emailRedirectTo: redirectTo },
   });
-  if (!error) return "ok";
+  if (!error) {
+    return `Only a sign-in code went to them, without the link to get the app. Send them this yourself: ${install.url}`;
+  }
   if (error.status === 429) return "Too many emails sent to them just now. Try again in a minute.";
   return "Their login is ready, but the invite email didn't send. They can open 2CI and tap Email me a code.";
 }

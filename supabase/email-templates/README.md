@@ -32,5 +32,7 @@ The portal now creates the login already confirmed, takes a fresh code from
 `auth.admin.generateLink({ type: "magiclink" })`, and sends its own invite
 through Resend (`memberInviteEmail` in `admin/lib/email.ts`, same design as
 this file). If the code expires, the member taps "Email me a code" in the app,
-which now works. Without `RESEND_API_KEY` the portal falls back to the Magic
+which now works. The app link in it, and in the demo guest email, is the
+TestFlight public link saved under Settings > Invites in the portal, or the App
+Store link when none is saved (`admin/lib/invites.ts`). Without `RESEND_API_KEY` the portal falls back to the Magic
 Link email above. This file stays only for reference.
