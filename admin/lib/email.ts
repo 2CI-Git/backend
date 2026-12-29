@@ -108,7 +108,6 @@ ${install.testflight ? `<tr><td style="padding:4px 32px 0;font-size:14px;line-he
 export function memberInviteEmail(name: string, email: string, code: string, tokenHash: string, install: Install) {
   const first = name.split(" ")[0] || "there";
   const subject = "You're invited to the 2CI app";
-  const note = install.testflight ? TESTFLIGHT_NOTE : "Part of the early pilot? Use the TestFlight invite from Apple instead.";
   const openApp = `https://admin.the2ci.com/open-app?token_hash=${encodeURIComponent(tokenHash)}&type=magiclink`;
   const text = [
     `Hi ${first},`,
@@ -116,7 +115,7 @@ export function memberInviteEmail(name: string, email: string, code: string, tok
     "You're invited to the 2CI app. It's where the network lives between cohorts: the member directory, conversations, and events, all on your iPhone. Two steps and you're in.",
     "",
     `1. Get the app: ${install.url}`,
-    `   ${note}`,
+    ...(install.testflight ? [`   ${TESTFLIGHT_NOTE}`] : []),
     "",
     `2. Open 2CI, enter ${email}, tap Already have a code?, and type: ${code}`,
     "",
@@ -133,8 +132,8 @@ export function memberInviteEmail(name: string, email: string, code: string, tok
 <tr><td style="padding:8px 32px 0;font-family:Montserrat,'Helvetica Neue',Arial,sans-serif;font-size:22px;font-weight:700;line-height:1.3">You&rsquo;re invited to the 2CI&nbsp;app</td></tr>
 <tr><td style="padding:12px 32px 0;font-size:16px;line-height:1.6">Hi ${esc(first)}, it&rsquo;s where the network lives between cohorts: the member directory, conversations, and events, all on your iPhone. Two steps and you&rsquo;re in.</td></tr>
 <tr><td style="padding:28px 32px 0;${label}">1. Get the app</td></tr>
-<tr><td style="padding:12px 32px 0"><a href="${esc(install.url)}" style="display:inline-block;background:#70193D;color:#ffffff;text-decoration:none;font-family:Montserrat,'Helvetica Neue',Arial,sans-serif;font-size:15px;font-weight:700;padding:14px 24px;border-radius:999px">Download 2CI</a></td></tr>
-<tr><td style="padding:10px 32px 0;font-size:14px;line-height:1.6;color:rgba(24,35,63,0.6)">${esc(note)}</td></tr>
+<tr><td style="padding:12px 32px 0"><a href="${esc(install.url)}" style="display:inline-block;background:#70193D;color:#ffffff;text-decoration:none;font-family:Montserrat,'Helvetica Neue',Arial,sans-serif;font-size:15px;font-weight:700;padding:14px 24px;border-radius:999px">Download 2CI</a></td></tr>${install.testflight ? `
+<tr><td style="padding:10px 32px 0;font-size:14px;line-height:1.6;color:rgba(24,35,63,0.6)">${esc(TESTFLIGHT_NOTE)}</td></tr>` : ""}
 <tr><td style="padding:28px 32px 0;${label}">2. Sign in with this code</td></tr>
 <tr><td style="padding:12px 32px 0;font-size:16px;line-height:1.6">Open 2CI, enter ${esc(email)}, tap <strong>Already have a code?</strong>, and type:</td></tr>
 <tr><td style="padding:14px 32px 0">
