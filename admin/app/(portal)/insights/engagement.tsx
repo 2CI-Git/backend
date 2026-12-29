@@ -6,7 +6,7 @@ import { SectionHeader } from "@/components/section-header";
 import { INSIGHT_TABS } from "@/components/page-tabs";
 import { INSIGHTS_TITLE } from "./shared";
 import { ACTION_LABEL, TRACKED_ACTIONS, type ActionTally, type Metrics } from "@/lib/metrics";
-import type { PushStat } from "@/lib/push-stats";
+import type { PushStat, ReminderOutcome } from "@/lib/push-stats";
 
 const pct = (n: number, of: number) => (of ? ` (${Math.round((n / of) * 100)}%)` : "");
 
@@ -30,7 +30,9 @@ function Tally({ t }: { t: ActionTally }) {
 }
 
 
-export function Engagement({ metrics: m, pushes }: { metrics: Metrics; pushes: PushStat[] | null }) {
+type Props = { metrics: Metrics; pushes: PushStat[] | null; outcomes: ReminderOutcome[] | null };
+
+export function Engagement({ metrics: m, pushes, outcomes }: Props) {
   return (
     <>
       <SectionHeader
@@ -243,6 +245,63 @@ export function Engagement({ metrics: m, pushes }: { metrics: Metrics; pushes: P
                         <span className="muted">None sent</span>
                       )}
                     </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      </section>
+
+      <section className="section">
+        <div className="section-head">
+          <div>
+            <h2>After a reminder</h2>
+            <p>
+              Whether members did what a reminder asked, over the last 90 days. A booking after a nudge suggests the
+              nudge helped; it doesn&rsquo;t prove it. Totals only, and admins aren&rsquo;t counted.
+            </p>
+          </div>
+        </div>
+        <div className="card table-wrap">
+          {outcomes === null ? (
+            <p className="muted card-pad" style={{ margin: 0 }}>
+              These counts start once the database update is applied.
+            </p>
+          ) : (
+            <table className="table actions-table">
+              <thead>
+                <tr>
+                  <th scope="col">Reminder</th>
+                  <th scope="col" className="num-col">Did it</th>
+                  <th scope="col" className="num-col">
+                    <span className="long">Still have time</span>
+                    <span className="short">Time left</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {outcomes.map((o) => (
+                  <tr key={o.key}>
+                    <th scope="row">
+                      {o.label}
+                      <span className="tally-who">{o.goal}</span>
+                    </th>
+                    {o.reminded === 0 ? (
+                      <td className="num-col muted" colSpan={2}>
+                        None sent yet
+                      </td>
+                    ) : (
+                      <>
+                        <td className="num-col">
+                          <span className="num">{o.acted}</span>
+                          <span className="tally-who">of {o.reminded}</span>
+                        </td>
+                        <td className="num-col">
+                          <span className="num">{o.open}</span>
+                        </td>
+                      </>
+                    )}
                   </tr>
                 ))}
               </tbody>

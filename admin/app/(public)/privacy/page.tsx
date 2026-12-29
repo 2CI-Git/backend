@@ -8,7 +8,7 @@ export default function PrivacyPage() {
     <>
       <p className="eyebrow">2CI app</p>
       <h1>Privacy policy</h1>
-      <p className="doc-date">Last updated December 20, 2026</p>
+      <p className="doc-date">Last updated December 29, 2026</p>
       <p className="doc-lede">
         The 2CI app is a private, invite-only space for members of The Second Circle Institute network. It is run by
         OtterBear Enterprises (&ldquo;2CI,&rdquo; &ldquo;we&rdquo;). This policy explains what the app collects, why,
@@ -34,7 +34,8 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong>Coaching sessions:</strong> when you book time with Mark through Calendly, we receive the time and
-          status of your booking so the app can show it to you.
+          status of your booking, and when you made it, so the app can show it to you and we can see whether
+          reminders help.
         </li>
         <li>
           <strong>Notifications:</strong> a token from Apple that lets us send notifications to your phone, and the
@@ -42,9 +43,9 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong>Activity:</strong> the days you use the app, and daily counts of how many posts you opened, how
-          many profiles you viewed, and whether you edited your profile. We also count notification opens, in total
-          and not by person. We use these to see how active the network is. We don&rsquo;t record which posts you
-          read or whose profiles you open.
+          many profiles you viewed, and whether you edited your profile. We also count notification opens, and
+          how many reminders were followed by a booking or an answer, in total and not by person. We use these to see how
+          active the network is. We don&rsquo;t record which posts you read or whose profiles you open.
         </li>
         <li>
           <strong>Feedback you send:</strong> your message, the screen you were on, and your app version, iOS

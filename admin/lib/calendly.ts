@@ -18,6 +18,8 @@ type ScheduledEvent = {
   status: "active" | "canceled";
   start_time: string;
   end_time: string;
+  /** When it was booked. Rescheduling makes a new event with its own. */
+  created_at: string;
   event_type: string;
   location?: { join_url?: string | null } | null;
 };
@@ -97,6 +99,7 @@ export async function syncOneOnOnes(db: SupabaseClient, token: string): Promise<
       member_profile_id: byEmail.get(invitee.email.toLowerCase()),
       starts_at: event.start_time,
       ends_at: event.end_time,
+      booked_at: event.created_at,
       status: event.status === "canceled" || invitee.status === "canceled" ? "canceled" : "active",
       join_url: event.location?.join_url ?? "",
       reschedule_url: invitee.reschedule_url ?? "",
