@@ -161,9 +161,9 @@ export async function getHome(admin: Admin, roster: RosterRow[], sinceIso: strin
     waiting.push({
       key: "not-invited",
       title: `${plural(notInvited.length, "person", "people")} on the roster without an invite`,
-      detail: "Ready when you are. Check their profile, then send it from their page.",
-      href: "/members?status=not-invited",
-      action: "See who",
+      detail: "Ready when you are. Send them all at once, or pick who goes first.",
+      href: "/members/invite",
+      action: "Invite",
       people: notInvited.map(person),
     });
   }

@@ -12,13 +12,26 @@ export function resendKey() {
   return process.env.RESEND_API_KEY?.trim() || null;
 }
 
+/**
+ * Set in a login's app_metadata when the portal creates it for an invite, and
+ * cleared once that invite email is sent. While it's there, nobody has
+ * actually been invited yet (accessFor in lib/data.ts).
+ */
+export const INVITE_UNSENT = "invite_unsent";
+
+/** Resend's daily or monthly quota is used up, so the next email would fail too. */
+export class EmailLimitError extends Error {}
+
 export async function sendEmail(key: string, message: { to: string; subject: string; text: string; html: string }) {
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
     body: JSON.stringify({ from: FROM, to: [message.to], subject: message.subject, text: message.text, html: message.html }),
   });
-  if (!res.ok) throw new Error(`Resend ${res.status}: ${(await res.text()).slice(0, 200)}`);
+  if (!res.ok) {
+    const detail = `Resend ${res.status}: ${(await res.text()).slice(0, 200)}`;
+    throw /quota_exceeded/.test(detail) ? new EmailLimitError(detail) : new Error(detail);
+  }
 }
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
