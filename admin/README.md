@@ -27,13 +27,19 @@ Next.js 16 (App Router) on the same Supabase project as the iOS app.
 
 ## Invites
 
-"Send invite" calls Supabase `inviteUserByEmail`. The database trigger from
-migration 0003 links the new login to the pre-seeded profile by email, and the
-portal also sets `member_profiles.user_id` directly. The email's link opens the
-iOS app via `MEMBER_INVITE_REDIRECT_URL` (`twoci://auth-callback`).
+"Send invite" creates a confirmed login, links it to the profile, makes the
+profile visible, and emails the invite with a 6-digit code through Resend
+(`lib/email.ts`). Someone whose email didn't go out stays "Not invited"
+(`invite_unsent` in the login's app metadata) so they aren't lost.
 
-Emails go out through the project's custom SMTP (Resend). Supabase's built-in
-mailer only delivers to the Supabase team, two an hour, so invites need SMTP set.
+**Invite in bulk** (`/members/invite`) does the same for everyone selected, for
+the whole roster or one cohort. The browser asks for one invite at a time, so
+each row shows its own result and long lists can't hit Vercel's time limit. It
+stops if Resend's quota runs out (100 emails a day on the free plan, shared
+with sign-in codes).
+
+Codes a member asks for in the app go through Supabase and its custom SMTP
+(Resend), which has its own hourly limit in Supabase.
 
 ## Weekly active members
 

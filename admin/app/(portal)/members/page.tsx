@@ -56,9 +56,16 @@ export default async function MembersPage({ searchParams }: PageProps<"/members"
         title={MEMBERS_TITLE}
         lede="Everyone in the network, pre-seeded or signed in. Fill in a profile, then send the invite."
         actions={
-          <Link href="/members/new" className="btn btn-primary">
-            Add a member
-          </Link>
+          <>
+            {roster.some((r) => r.access === "not-invited") && (
+              <Link href={cohort ? `/members/invite?cohort=${encodeURIComponent(cohort)}` : "/members/invite"} className="btn btn-secondary">
+                Invite in bulk
+              </Link>
+            )}
+            <Link href="/members/new" className="btn btn-primary">
+              Add a member
+            </Link>
+          </>
         }
         tabs={MEMBER_TABS()}
         current="roster"

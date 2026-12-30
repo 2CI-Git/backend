@@ -1,5 +1,6 @@
 import "server-only";
 import { listAuthUsers, type Admin } from "@/lib/admin";
+import { INVITE_UNSENT } from "@/lib/email";
 import type { AccessStatus, AnnouncementStatus, Cohort, FeedbackStatus, PostType, Role } from "@/lib/types";
 
 export type RosterRow = {
@@ -44,11 +45,13 @@ type AuthUser = Awaited<ReturnType<typeof listAuthUsers>>[number];
 
 /** A profile with no login is "not invited" whether or not it is active yet:
  * pre-seeded profiles stay inactive (hidden from the app) until the invite
- * goes out. "Deactivated" means someone with a login was switched off. */
+ * goes out. A login whose invite email never went out is "not invited" too,
+ * unless they got in on their own. "Deactivated" means someone with a login was switched off. */
 function accessFor(isActive: boolean, user: AuthUser | undefined): AccessStatus {
   if (!user) return "not-invited";
   if (!isActive) return "deactivated";
-  return user.last_sign_in_at ? "joined" : "invited";
+  if (user.last_sign_in_at) return "joined";
+  return user.app_metadata?.[INVITE_UNSENT] ? "not-invited" : "invited";
 }
 
 export async function getRoster({ db }: Admin): Promise<RosterRow[]> {

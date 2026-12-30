@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin, listAuthUsers } from "@/lib/admin";
 import { getInstall } from "@/lib/invites";
-import { type Install, memberInviteEmail, resendKey, sendEmail } from "@/lib/email";
+import { type Install, EmailLimitError, INVITE_UNSENT, memberInviteEmail, resendKey, sendEmail } from "@/lib/email";
 import { MAX_CHALLENGES, MAX_GOALS, ROLES, type Role } from "@/lib/types";
 
 export type FormState = { ok?: string; error?: string; fieldErrors?: Record<string, string> };
@@ -209,13 +209,44 @@ export async function updateMember(id: string, _: FormState, form: FormData): Pr
 }
 
 export async function inviteMember(id: string): Promise<FormState> {
+  const result = await deliverInvite(id);
+  if (result.error) return { error: result.error };
+  revalidatePath(`/members/${id}`);
+  revalidatePath("/members");
+  return { ok: result.ok };
+}
+
+/** `stop` means the next person's invite would fail the same way, so a bulk run should end here. */
+export type BulkInviteResult = { ok?: string; error?: string; skipped?: boolean; stop?: boolean };
+
+/**
+ * One invite in a bulk run. The page calls this once per person, so a long
+ * list can't hit the server's time limit and every row reports its own
+ * result. `resend` is set for people the page already showed as invited;
+ * without it, anyone invited since the page loaded is skipped, not emailed twice.
+ */
+export async function inviteInBulk(id: string, resend: boolean): Promise<BulkInviteResult> {
+  return deliverInvite(id, { resend });
+}
+
+/** Refreshes the pages that show who's invited, once a bulk run ends. */
+export async function finishBulkInvite() {
+  await requireAdmin();
+  revalidatePath("/", "layout");
+}
+
+async function deliverInvite(id: string, bulk?: { resend: boolean }): Promise<BulkInviteResult> {
   const { db } = await requireAdmin();
   if (!UUID.test(id)) return { error: "Unknown member." };
+  if (bulk && !resendKey()) {
+    return { error: "Invite emails aren't set up: RESEND_API_KEY is missing in Vercel. Nothing was sent.", stop: true };
+  }
 
   const { data: p } = await db
     .from("member_profiles")
     .select("id, name, email, is_active, user_id")
     .eq("id", id)
+    .eq("is_sample", false)
     .maybeSingle();
   if (!p) return { error: "This member no longer exists." };
   // A login that was switched off comes back through Reactivate, not a new invite.
@@ -223,7 +254,16 @@ export async function inviteMember(id: string): Promise<FormState> {
 
   if (p.user_id) {
     const { data } = await db.auth.admin.getUserById(p.user_id);
-    if (data.user?.last_sign_in_at) return { error: "They've already joined. No invite needed." };
+    if (data.user?.last_sign_in_at) return { error: "They've already joined. No invite needed.", skipped: true };
+    if (bulk && !bulk.resend && data.user && !data.user.app_metadata?.[INVITE_UNSENT]) {
+      return { error: "Already invited since you opened this page. Not sent again.", skipped: true };
+    }
+  }
+
+  // Read before anything changes, so an invite never goes out with the wrong app link.
+  const install = await getInstall(db).catch(() => null);
+  if (!install) {
+    return { error: "Couldn't read the app link for invites. Nothing was sent. Try again in a moment.", stop: true };
   }
 
   // Pre-seeded profiles stay hidden until invited. Inviting makes them visible,
@@ -241,15 +281,12 @@ export async function inviteMember(id: string): Promise<FormState> {
   const login = await ensureConfirmedLogin(db, id, p.email, p.user_id);
   if ("error" in login) return { error: login.error };
 
-  // Read before sending, so an invite never goes out with the wrong app link.
-  const install = await getInstall(db).catch(() => null);
-  if (!install) return { error: "Couldn't read the app link for invites. Nothing was sent. Try again in a moment." };
+  const sent = await sendMemberInvite(db, p.name, p.email, install, !bulk);
+  if (sent !== "ok") return typeof sent === "string" ? { error: sent } : sent;
 
-  const sent = await sendMemberInvite(db, p.name, p.email, install);
-  if (sent !== "ok") return { error: sent };
+  // The invite is out, so they count as invited from here on.
+  await db.auth.admin.updateUserById(login.userId, { app_metadata: { [INVITE_UNSENT]: null } });
 
-  revalidatePath(`/members/${id}`);
-  revalidatePath("/members");
   return { ok: login.existed ? `Invite sent again to ${p.email}.` : `Invite sent to ${p.email}.` };
 }
 
@@ -266,7 +303,13 @@ async function ensureConfirmedLogin(
   let existed = Boolean(linkedUserId);
 
   if (!userId) {
-    const created = await db.auth.admin.createUser({ email, email_confirm: true });
+    const created = await db.auth.admin.createUser({
+      email,
+      email_confirm: true,
+      // Cleared once the invite email goes out. Until then the portal keeps
+      // showing them as not invited, even if the send fails or is cut off.
+      app_metadata: { [INVITE_UNSENT]: true },
+    });
     if (created.data.user) {
       userId = created.data.user.id;
     } else if (created.error && /already|registered|exists/i.test(created.error.message)) {
@@ -293,9 +336,16 @@ async function ensureConfirmedLogin(
  * generateLink, so Supabase sends nothing itself and the email is ours
  * (lib/email.ts). Without Resend, falls back to Supabase's sign-in email,
  * which carries a code but no link to the app, so that's reported as a
- * problem for the admin to fix, not a success.
+ * problem for the admin to fix, not a success. Bulk runs turn the fallback
+ * off, so a bad moment can't send a whole cohort a bare code.
  */
-async function sendMemberInvite(db: Db, name: string, email: string, install: Install): Promise<"ok" | string> {
+async function sendMemberInvite(
+  db: Db,
+  name: string,
+  email: string,
+  install: Install,
+  fallback: boolean,
+): Promise<"ok" | string | BulkInviteResult> {
   const redirectTo = process.env.MEMBER_INVITE_REDIRECT_URL || undefined;
   const key = resendKey();
 
@@ -307,11 +357,15 @@ async function sendMemberInvite(db: Db, name: string, email: string, install: In
       try {
         await sendEmail(key, { to: email, ...memberInviteEmail(name, email, code, tokenHash, install) });
         return "ok";
-      } catch {
+      } catch (e) {
+        if (!fallback && e instanceof EmailLimitError) {
+          return { error: "The email service has hit its sending limit. Try the rest tomorrow.", stop: true };
+        }
         // Fall through to Supabase's email.
       }
     }
   }
+  if (!fallback) return { error: "The email didn't send. Try them again." };
 
   const { error } = await db.auth.signInWithOtp({
     email,
