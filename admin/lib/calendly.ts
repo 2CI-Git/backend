@@ -2,13 +2,15 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 /*
- * Pulls Mark's 2CI Coaching Sessions from Calendly into one_on_ones
- * (migration 0011), matched to members by the email they booked with.
+ * Pulls Mark's 1:1s from Calendly into one_on_ones (migration 0011), matched
+ * to members by the email they booked with: 2CI Coaching Sessions for anyone,
+ * and the meeting Council books (0026) for Council only. Mark uses that same
+ * meeting type with other people, so a member's booking of it isn't a 1:1 here.
  *
  * CALENDLY_TOKEN is a personal access token from Mark's Calendly account
  * (Integrations > API and webhooks). It is set in Vercel as a Secret and never
- * leaves the server. The booking page comes from app_settings, so changing
- * which event type members book is a portal setting, not a deploy.
+ * leaves the server. The booking pages come from app_settings, so changing
+ * which event types are booked is a portal setting, not a deploy.
  */
 
 const API = "https://api.calendly.com";
@@ -54,22 +56,25 @@ export function calendlyToken(): string | null {
 
 export async function syncOneOnOnes(db: SupabaseClient, token: string): Promise<SyncSummary> {
   const [{ data: settings, error: settingsError }, { data: members, error: membersError }, extras] = await Promise.all([
-    db.from("app_settings").select("key, value").in("key", ["one_on_one_booking_url", "one_on_one_nudge_days"]),
-    db.from("member_profiles").select("id, email").eq("is_active", true).eq("is_sample", false),
+    db.from("app_settings").select("key, value").in("key", ["one_on_one_booking_url", "one_on_one_council_url", "one_on_one_nudge_days"]),
+    db.from("member_profiles").select("id, email, role").eq("is_active", true).eq("is_sample", false),
     // Confirmed extra emails (0012) match too. Empty if 0012 isn't applied yet.
     db.from("member_emails").select("email, member_profile_id").not("confirmed_at", "is", null),
   ]);
   if (settingsError) throw settingsError;
   if (membersError) throw membersError;
   const setting = (key: string) => settings?.find((s) => s.key === key)?.value;
-  const bookingUrl = String(setting("one_on_one_booking_url") ?? "").replace(/\/$/, "");
+  const link = (key: string) => String(setting(key) ?? "").replace(/\/$/, "");
+  const councilUrl = link("one_on_one_council_url");
   const lookbackDays = Math.max(Number(setting("one_on_one_nudge_days") ?? 90), 90) + 30;
 
   const me = await get<{ resource: { uri: string } }>(token, "/users/me");
   const user = me.resource.uri;
   const types = await all<{ uri: string; scheduling_url: string }>(token, `/event_types?user=${encodeURIComponent(user)}&count=100`);
-  const type = types.find((t) => t.scheduling_url.replace(/\/$/, "") === bookingUrl);
+  const typeAt = (url: string) => types.find((t) => t.scheduling_url.replace(/\/$/, "") === url);
+  const type = typeAt(link("one_on_one_booking_url"));
   if (!type) throw new Error("The booking link in Settings doesn't match any of Mark's Calendly event types");
+  const councilType = councilUrl ? typeAt(councilUrl) : undefined;
 
   const min = new Date(Date.now() - lookbackDays * 86_400_000).toISOString();
   const max = new Date(Date.now() + 365 * 86_400_000).toISOString();
@@ -78,9 +83,10 @@ export async function syncOneOnOnes(db: SupabaseClient, token: string): Promise<
       token,
       `/scheduled_events?user=${encodeURIComponent(user)}&min_start_time=${min}&max_start_time=${max}&count=100&sort=start_time:asc`,
     )
-  ).filter((e) => e.event_type === type.uri);
+  ).filter((e) => e.event_type === type.uri || e.event_type === councilType?.uri);
 
   const byEmail = new Map((members ?? []).filter((m) => m.email).map((m) => [String(m.email).toLowerCase(), m.id as string]));
+  const council = new Set((members ?? []).filter((m) => m.role === "council").map((m) => m.id as string));
   const active = new Set(byEmail.values());
   for (const extra of extras.data ?? []) {
     if (active.has(extra.member_profile_id)) byEmail.set(String(extra.email).toLowerCase(), extra.member_profile_id as string);
@@ -89,9 +95,14 @@ export async function syncOneOnOnes(db: SupabaseClient, token: string): Promise<
   let unmatched = 0;
   for (const event of events) {
     const invitees = await all<Invitee>(token, `${event.uri}/invitees?count=100`);
-    const invitee = invitees.find((i) => byEmail.has(i.email.toLowerCase()));
+    const coaching = event.event_type === type.uri;
+    const invitee = invitees.find((i) => {
+      const id = byEmail.get(i.email.toLowerCase());
+      return id !== undefined && (coaching || council.has(id));
+    });
     if (!invitee) {
-      unmatched += 1;
+      // Mark's other meetings aren't bookings we failed to match.
+      if (coaching) unmatched += 1;
       continue;
     }
     rows.push({
@@ -111,5 +122,7 @@ export async function syncOneOnOnes(db: SupabaseClient, token: string): Promise<
     const { error } = await db.from("one_on_ones").upsert(rows, { onConflict: "calendly_uri" });
     if (error) throw error;
   }
-  return { events: events.length, matched: rows.length, unmatched };
+  // Members' sessions are saved by now, so a bad Council link can't hold them up.
+  if (councilUrl && !councilType) throw new Error("The Council booking link in Settings doesn't match any of Mark's Calendly event types");
+  return { events: rows.length + unmatched, matched: rows.length, unmatched };
 }

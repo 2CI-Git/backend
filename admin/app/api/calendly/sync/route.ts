@@ -7,7 +7,7 @@ import { calendlyToken, syncOneOnOnes } from "@/lib/calendly";
  *
  * Called by the database (pg_net) every 15 minutes, and right after a member
  * comes back from booking, with the same shared secret as the push sender.
- * Copies Mark's 2CI Coaching Sessions from Calendly into one_on_ones.
+ * Copies Mark's 1:1s (coaching, and Council meetings) from Calendly into one_on_ones.
  */
 
 export const maxDuration = 30;

@@ -33,7 +33,7 @@ export default function PrivacyPage() {
           answers when we ask which times work for a get-together.
         </li>
         <li>
-          <strong>Coaching sessions:</strong> when you book time with Mark through Calendly, we receive the time and
+          <strong>Time with Mark:</strong> when you book time with Mark through Calendly, we receive the time and
           status of your booking, and when you made it, so the app can show it to you and we can see whether
           reminders help.
         </li>
@@ -85,7 +85,7 @@ export default function PrivacyPage() {
       <p>
         We use a small number of service providers to run the app, and they handle information only on our behalf:
         Supabase (database and sign-in), Vercel (hosting), Resend (email), Apple (push notifications), Calendly
-        (coaching session bookings), and LinkedIn (only if you choose to use your LinkedIn photo).
+        (bookings with Mark), and LinkedIn (only if you choose to use your LinkedIn photo).
       </p>
 
       <h2>How long we keep it</h2>

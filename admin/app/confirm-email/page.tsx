@@ -48,7 +48,7 @@ export default async function ConfirmEmailPage({ searchParams }: PageProps<"/con
               <p className="eyebrow">All set</p>
               <h1>Email confirmed</h1>
               <p className="confirm-lede">
-                <strong>{done}</strong> now shows on your 2CI profile, and coaching sessions you book with it will appear in the app.
+                <strong>{done}</strong> now shows on your 2CI profile, and time you book with Mark using it will appear in the app.
               </p>
               <p className="hint">You can close this page.</p>
             </>

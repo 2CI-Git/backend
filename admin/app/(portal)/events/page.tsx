@@ -205,13 +205,13 @@ export default async function EventsPage({ searchParams }: PageProps<"/events">)
           <div>
             <h2>1:1s with you</h2>
             <p>
-              Members see their upcoming sessions and a Book button.{" "}
-              {connected ? "Calendly is connected and syncs every 15 minutes." : "Calendly isn't connected yet, so the app can't show booked sessions."}
+              Members book coaching and Council books a meeting. Both see what they have coming up.{" "}
+              {connected ? "Calendly is connected and syncs every 15 minutes." : "Calendly isn't connected yet, so the app can't show booked times."}
             </p>
           </div>
         </div>
         <div className="card card-pad">
-          <OneOnOneForm bookingUrl={settings.bookingUrl} nudgeDays={settings.nudgeDays} missedDays={settings.missedDays} />
+          <OneOnOneForm bookingUrl={settings.bookingUrl} councilUrl={settings.councilUrl} nudgeDays={settings.nudgeDays} missedDays={settings.missedDays} />
           {oneOnOnes.length > 0 && (
             <>
               <h3 className="group-title" style={{ marginTop: 24 }}>

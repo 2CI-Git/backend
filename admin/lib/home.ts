@@ -242,7 +242,7 @@ export async function getHome(admin: Admin, roster: RosterRow[], sinceIso: strin
   }
   for (const o of oneOnOnes) {
     if (o.starts_at > aheadIso || !o.member) continue;
-    comingUp.push({ key: `1on1-${o.calendly_uri}`, at: o.starts_at, title: `1:1 with ${o.member.name}`, detail: "Coaching session", href: `/members/${o.member.id}` });
+    comingUp.push({ key: `1on1-${o.calendly_uri}`, at: o.starts_at, title: `1:1 with ${o.member.name}`, detail: o.member.role === "council" ? "Meeting" : "Coaching session", href: `/members/${o.member.id}` });
   }
   comingUp.sort((a, b) => a.at.localeCompare(b.at));
 
