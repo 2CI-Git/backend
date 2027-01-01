@@ -50,6 +50,15 @@ async function all<T>(token: string, first: string): Promise<T[]> {
   return out;
 }
 
+/** Each event's invitees, a few requests at a time so the sync stays quick without flooding Calendly. */
+async function inviteesOf(token: string, events: ScheduledEvent[]): Promise<Invitee[][]> {
+  const out: Invitee[][] = [];
+  for (let i = 0; i < events.length; i += 8) {
+    out.push(...(await Promise.all(events.slice(i, i + 8).map((e) => all<Invitee>(token, `${e.uri}/invitees?count=100`)))));
+  }
+  return out;
+}
+
 export function calendlyToken(): string | null {
   return process.env.CALENDLY_TOKEN?.trim() || null;
 }
@@ -93,8 +102,9 @@ export async function syncOneOnOnes(db: SupabaseClient, token: string): Promise<
   }
   const rows: Record<string, unknown>[] = [];
   let unmatched = 0;
-  for (const event of events) {
-    const invitees = await all<Invitee>(token, `${event.uri}/invitees?count=100`);
+  const inviteeLists = await inviteesOf(token, events);
+  for (const [index, event] of events.entries()) {
+    const invitees = inviteeLists[index];
     const coaching = event.event_type === type.uri;
     const invitee = invitees.find((i) => {
       const id = byEmail.get(i.email.toLowerCase());
