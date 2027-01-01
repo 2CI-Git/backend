@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { saveOneOnOneSettings, syncCalendlyNow, type OneOnOneState } from "./actions";
 
-export function OneOnOneForm({ bookingUrl, nudgeDays, missedDays }: { bookingUrl: string; nudgeDays: number; missedDays: number }) {
+export function OneOnOneForm({ bookingUrl, councilUrl, nudgeDays, missedDays }: { bookingUrl: string; councilUrl: string; nudgeDays: number; missedDays: number }) {
   const [state, action, pending] = useActionState<OneOnOneState, FormData>(saveOneOnOneSettings, {});
   const [syncState, sync, syncing] = useActionState<OneOnOneState>(syncCalendlyNow, {});
   return (
@@ -14,6 +14,11 @@ export function OneOnOneForm({ bookingUrl, nudgeDays, missedDays }: { bookingUrl
             <label htmlFor="booking_url">Calendly page members book</label>
             <input id="booking_url" name="booking_url" className="input" defaultValue={bookingUrl} autoComplete="off" />
             <p className="hint">The Book button opens this, with their name and email filled in.</p>
+          </div>
+          <div className="field">
+            <label htmlFor="council_url">Calendly page Council books</label>
+            <input id="council_url" name="council_url" className="input" defaultValue={councilUrl} autoComplete="off" />
+            <p className="hint">Council gets a meeting, not coaching. Leave it empty to turn Council booking off.</p>
           </div>
           <div className="field">
             <label htmlFor="nudge_days">Nudge after</label>

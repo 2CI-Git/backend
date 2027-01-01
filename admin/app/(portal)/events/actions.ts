@@ -239,21 +239,25 @@ export type OneOnOneState = { ok?: string; error?: string };
 export async function saveOneOnOneSettings(_: OneOnOneState, form: FormData): Promise<OneOnOneState> {
   const { db } = await requireAdmin();
   const url = readUrl(String(form.get("booking_url") ?? ""));
+  const councilRaw = String(form.get("council_url") ?? "").trim();
+  const councilUrl = councilRaw ? readUrl(councilRaw) : "";
   const days = Number(form.get("nudge_days"));
   const missedDays = Number(form.get("missed_days"));
   if (!url || !/^https:\/\/calendly\.com\//i.test(url)) return { error: "Use the Calendly link for the session, like calendly.com/you/2ci-coaching-session." };
+  if (councilRaw && (!councilUrl || !/^https:\/\/calendly\.com\//i.test(councilUrl))) return { error: "Use a Calendly link for Council too, or leave it empty to turn Council booking off." };
   if (!Number.isInteger(days) || days < 0 || days > 365) return { error: "Pick a number of days from 0 to 365." };
   if (!Number.isInteger(missedDays) || missedDays < 0 || missedDays > 365) return { error: "Pick a number of days from 0 to 365 for What you missed." };
   const now = new Date().toISOString();
   const { error } = await db.from("app_settings").upsert([
     { key: "one_on_one_booking_url", value: url.replace(/\/$/, ""), updated_at: now },
+    { key: "one_on_one_council_url", value: (councilUrl || "").replace(/\/$/, ""), updated_at: now },
     { key: "one_on_one_nudge_days", value: days, updated_at: now },
     { key: "what_you_missed_days", value: missedDays, updated_at: now },
   ]);
   if (error) return { error: "Couldn't save. Try again in a moment." };
   revalidatePath("/events");
-  const off = [days === 0 && "1:1 nudges", missedDays === 0 && "What you missed"].filter(Boolean);
-  return { ok: off.length ? `Saved. ${off.join(" and ")} ${off.length > 1 ? "are" : "is"} off.` : "Saved." };
+  const off = [!councilUrl && "Council booking", days === 0 && "1:1 nudges", missedDays === 0 && "What you missed"].filter(Boolean);
+  return { ok: off.length ? `Saved. ${off.join(", ")} ${off.length > 1 ? "are" : "is"} off.` : "Saved." };
 }
 
 export async function syncCalendlyNow(_: OneOnOneState): Promise<OneOnOneState> {

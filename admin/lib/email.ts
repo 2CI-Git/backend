@@ -43,7 +43,7 @@ export function confirmationEmail(name: string, email: string, link: string) {
   const text = [
     `Hi ${first},`,
     "",
-    `You added ${email} to your 2CI profile. Confirm it's yours and it will show on your profile, and coaching sessions you book with this address will appear in the app.`,
+    `You added ${email} to your 2CI profile. Confirm it's yours and it will show on your profile, and time you book with Mark using this address will appear in the app.`,
     "",
     `Confirm: ${link}`,
     "",
@@ -57,7 +57,7 @@ export function confirmationEmail(name: string, email: string, link: string) {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:14px;border:1px solid rgba(24,35,63,0.12)">
 <tr><td style="padding:32px 32px 8px;font-family:Montserrat,'Helvetica Neue',Arial,sans-serif;font-size:12px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#70193D">The Second Circle Institute</td></tr>
 <tr><td style="padding:8px 32px 0;font-family:Montserrat,'Helvetica Neue',Arial,sans-serif;font-size:22px;font-weight:700;line-height:1.3">Is ${esc(email)} yours?</td></tr>
-<tr><td style="padding:16px 32px 0;font-size:16px;line-height:1.6">Hi ${esc(first)}, you added this address to your 2CI profile. Confirm it and it will show on your profile, and coaching sessions you book with it will appear in the app.</td></tr>
+<tr><td style="padding:16px 32px 0;font-size:16px;line-height:1.6">Hi ${esc(first)}, you added this address to your 2CI profile. Confirm it and it will show on your profile, and time you book with Mark using it will appear in the app.</td></tr>
 <tr><td style="padding:24px 32px 0"><a href="${esc(link)}" style="display:inline-block;background:#70193D;color:#ffffff;text-decoration:none;font-family:Montserrat,'Helvetica Neue',Arial,sans-serif;font-size:15px;font-weight:700;padding:14px 24px;border-radius:999px">Confirm my email</a></td></tr>
 <tr><td style="padding:24px 32px 32px;font-size:14px;line-height:1.6;color:rgba(24,35,63,0.6)">The link works for 7 days. If you didn't add this address, you can ignore this email.</td></tr>
 </table></td></tr></table>
